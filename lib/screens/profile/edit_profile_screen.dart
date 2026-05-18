@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:skill_swap_project/providers/profile_provider.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -8,11 +10,8 @@ class EditProfileScreen extends StatefulWidget {
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
-  final nameController = TextEditingController(text: "Priya Nair");
-  final bioController = TextEditingController(
-    text:
-        "Yoga instructor with 8 years of experience. I love sharing mindfulness practices with my community.",
-  );
+  late TextEditingController nameController;
+  late TextEditingController bioController;
 
   String selectedOfferSkill = 'Bengali';
   String selectedLearnSkill = 'Python';
@@ -26,6 +25,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     'Flutter',
     'Web Development',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    final profile = Provider.of<ProfileProvider>(
+      context,
+      listen: false,
+    ).profileData;
+    nameController = TextEditingController(text: profile?.name ?? 'Priya Nair');
+    bioController = TextEditingController(
+      text: profile?.name != null
+          ? '${profile!.name} is available to teach ${profile.teachesSkill} and learn ${profile.learnsSkill}.'
+          : 'Yoga instructor with 8 years of experience. I love sharing mindfulness practices with my community.',
+    );
+    selectedOfferSkill = profile?.teachesSkill ?? 'Bengali';
+    selectedLearnSkill = profile?.learnsSkill ?? 'Python';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -245,6 +261,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           height: 54,
                           child: ElevatedButton(
                             onPressed: () {
+                              Provider.of<ProfileProvider>(
+                                context,
+                                listen: false,
+                              ).updateProfile(
+                                name: nameController.text,
+                                teachesSkill: selectedOfferSkill,
+                                learnsSkill: selectedLearnSkill,
+                              );
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   content: Text(

@@ -8,15 +8,25 @@ class ProfileProvider with ChangeNotifier {
 
   void loadUserProfile() {
     _profileData = UserModel(
-      id: "usr_99",
-      name: "Sabbir Rahman",
-      email: "sabbir@university.edu",
-      location: "Uttara, Dhaka",
+      id: 'usr_99',
+      name: 'Sabbir Rahman',
+      email: 'sabbir@university.edu',
+      location: 'Uttara, Dhaka',
       tokens: 42.0,
       successfulSwaps: 12,
-      teachesSkill: "Bengali",
-      learnsSkill: "Python",
+      teachesSkill: 'Bengali',
+      learnsSkill: 'Python',
     );
+    notifyListeners();
+  }
+
+  void setProfile(UserModel profile) {
+    _profileData = profile;
+    notifyListeners();
+  }
+
+  void clearProfile() {
+    _profileData = null;
     notifyListeners();
   }
 
@@ -47,6 +57,27 @@ class ProfileProvider with ChangeNotifier {
         successfulSwaps: _profileData!.successfulSwaps + 1,
         teachesSkill: _profileData!.teachesSkill,
         learnsSkill: _profileData!.learnsSkill,
+      );
+      notifyListeners();
+    }
+  }
+
+  void updateProfile({
+    String? name,
+    String? location,
+    String? teachesSkill,
+    String? learnsSkill,
+  }) {
+    if (_profileData != null) {
+      _profileData = UserModel(
+        id: _profileData!.id,
+        name: name ?? _profileData!.name,
+        email: _profileData!.email,
+        location: location ?? _profileData!.location,
+        tokens: _profileData!.tokens,
+        successfulSwaps: _profileData!.successfulSwaps,
+        teachesSkill: teachesSkill ?? _profileData!.teachesSkill,
+        learnsSkill: learnsSkill ?? _profileData!.learnsSkill,
       );
       notifyListeners();
     }

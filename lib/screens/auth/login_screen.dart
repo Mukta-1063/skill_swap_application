@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:skill_swap_project/providers/auth_provider.dart';
+import 'package:skill_swap_project/providers/profile_provider.dart';
 import 'package:skill_swap_project/screens/main_wrapper.dart';
 import 'register_screen.dart';
 
@@ -90,7 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 20),
                         const Text(
-                          "Username",
+                          "Email",
                           style: TextStyle(
                             fontSize: 14,
                             fontFamily: 'Times New Roman',
@@ -101,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         TextField(
                           controller: usernameController,
                           decoration: InputDecoration(
-                            hintText: "Enter your username",
+                            hintText: "Enter your email",
                             hintStyle: const TextStyle(
                               fontFamily: 'Times New Roman',
                               color: Colors.grey,
@@ -180,6 +181,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                     );
                                     if (!context.mounted) return;
                                     if (success) {
+                                      Provider.of<ProfileProvider>(
+                                        context,
+                                        listen: false,
+                                      ).setProfile(authProvider.currentUser!);
                                       ScaffoldMessenger.of(
                                         context,
                                       ).showSnackBar(

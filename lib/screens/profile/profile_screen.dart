@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:skill_swap_project/providers/auth_provider.dart';
+import 'package:skill_swap_project/providers/profile_provider.dart';
+import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -14,6 +15,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final profile = Provider.of<ProfileProvider>(context).profileData;
     return Scaffold(
       backgroundColor: const Color(0xFFFCFAF6),
       appBar: AppBar(
@@ -45,10 +47,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: Color(0xFF7CB686),
                       shape: BoxShape.circle,
                     ),
-                    child: const Center(
+                    child: Center(
                       child: Text(
-                        "P",
-                        style: TextStyle(
+                        profile?.name.isNotEmpty == true
+                            ? profile!.name[0].toUpperCase()
+                            : 'P',
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 54,
                           fontWeight: FontWeight.bold,
@@ -77,7 +81,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                Provider.of<AuthProvider>(context).username ?? "Priya Nair",
+                profile?.name ?? 'Priya Nair',
                 style: const TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
@@ -86,18 +90,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-              const Row(
+              Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.location_on_outlined,
                     color: Colors.grey,
                     size: 18,
                   ),
-                  SizedBox(width: 4),
+                  const SizedBox(width: 4),
                   Text(
-                    "Northbridge",
-                    style: TextStyle(
+                    profile?.location ?? 'Northbridge',
+                    style: const TextStyle(
                       fontSize: 16,
                       color: Colors.grey,
                       fontFamily: 'Times New Roman',
@@ -106,12 +110,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.0),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: Text(
-                  "Yoga instructor with 8 years of experience. I love sharing mindfulness practices with my community.",
+                  profile != null
+                      ? '${profile.name} teaches ${profile.teachesSkill} and wants to learn ${profile.learnsSkill}.'
+                      : 'Yoga instructor with 8 years of experience. I love sharing mindfulness practices with my community.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 15,
                     color: Color(0xFF555555),
                     fontFamily: 'Times New Roman',
@@ -122,11 +128,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _buildStatItem("15", "Swaps"),
+                  _buildStatItem(
+                    profile?.successfulSwaps.toString() ?? '15',
+                    "Swaps",
+                  ),
                   Container(height: 30, width: 1, color: Colors.grey.shade300),
                   _buildStatItem("4.9", "12 reviews", isRating: true),
                   Container(height: 30, width: 1, color: Colors.grey.shade300),
-                  _buildStatItem("42.0000", "Tokens", isToken: true),
+                  _buildStatItem(
+                    profile?.tokens.toStringAsFixed(4) ?? '42.0000',
+                    "Tokens",
+                    isToken: true,
+                  ),
                 ],
               ),
               const SizedBox(height: 24),
@@ -154,21 +167,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                     const SizedBox(width: 16),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            "42.0000 Tokens",
-                            style: TextStyle(
+                            profile != null
+                                ? '${profile.tokens.toStringAsFixed(4)} Tokens'
+                                : '42.0000 Tokens',
+                            style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                               color: Color(0xFF4C8E63),
                               fontFamily: 'Times New Roman',
                             ),
                           ),
-                          SizedBox(height: 2),
-                          Text(
+                          const SizedBox(height: 2),
+                          const Text(
                             "Tap to manage your wallet",
                             style: TextStyle(
                               fontSize: 13,
@@ -341,11 +356,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Icons.person_outline,
                 "Edit Profile",
                 trailingIcon: Icons.arrow_forward_ios,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const EditProfileScreen(),
+                    ),
+                  );
+                },
               ),
               _buildListTile(
                 Icons.location_on_outlined,
                 "Location",
-                trailingText: "Northbridge",
+                trailingText: profile?.location ?? 'Northbridge',
               ),
               _buildListTile(
                 Icons.verified_user_outlined,
@@ -460,6 +483,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     IconData? trailingIcon,
     String? trailingText,
     Color? trailingColor,
+    VoidCallback? onTap,
   }) {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -496,7 +520,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ],
         ),
-        onTap: () {},
+        onTap: onTap,
       ),
     );
   }
