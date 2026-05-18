@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:skill_swap_project/screens/auth/login_screen.dart';
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class SkillSwapApp extends StatelessWidget {
+  const SkillSwapApp({super.key});
 
   @override
   Widget build(BuildContext context) {
