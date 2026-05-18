@@ -12,6 +12,8 @@ class ProfileProvider with ChangeNotifier {
       name: 'Sabbir Rahman',
       email: 'sabbir@university.edu',
       location: 'Uttara, Dhaka',
+      bio:
+          'Yoga instructor with 8 years of experience. I love sharing mindfulness practices with my community.',
       tokens: 42.0,
       successfulSwaps: 12,
       teachesSkill: 'Bengali',
@@ -37,6 +39,7 @@ class ProfileProvider with ChangeNotifier {
         name: _profileData!.name,
         email: _profileData!.email,
         location: _profileData!.location,
+        bio: _profileData!.bio,
         tokens: _profileData!.tokens + amount,
         successfulSwaps: _profileData!.successfulSwaps,
         teachesSkill: _profileData!.teachesSkill,
@@ -53,6 +56,7 @@ class ProfileProvider with ChangeNotifier {
         name: _profileData!.name,
         email: _profileData!.email,
         location: _profileData!.location,
+        bio: _profileData!.bio,
         tokens: _profileData!.tokens,
         successfulSwaps: _profileData!.successfulSwaps + 1,
         teachesSkill: _profileData!.teachesSkill,
@@ -65,6 +69,7 @@ class ProfileProvider with ChangeNotifier {
   void updateProfile({
     String? name,
     String? location,
+    String? bio,
     String? teachesSkill,
     String? learnsSkill,
   }) {
@@ -74,6 +79,7 @@ class ProfileProvider with ChangeNotifier {
         name: name ?? _profileData!.name,
         email: _profileData!.email,
         location: location ?? _profileData!.location,
+        bio: bio ?? _profileData!.bio,
         tokens: _profileData!.tokens,
         successfulSwaps: _profileData!.successfulSwaps,
         teachesSkill: teachesSkill ?? _profileData!.teachesSkill,

@@ -35,8 +35,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     ).profileData;
     nameController = TextEditingController(text: profile?.name ?? 'Priya Nair');
     bioController = TextEditingController(
-      text: profile?.name != null
-          ? '${profile!.name} is available to teach ${profile.teachesSkill} and learn ${profile.learnsSkill}.'
+      text: profile?.bio.isNotEmpty == true
+          ? profile!.bio
           : 'Yoga instructor with 8 years of experience. I love sharing mindfulness practices with my community.',
     );
     selectedOfferSkill = profile?.teachesSkill ?? 'Bengali';
@@ -266,6 +266,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 listen: false,
                               ).updateProfile(
                                 name: nameController.text,
+                                bio: bioController.text,
                                 teachesSkill: selectedOfferSkill,
                                 learnsSkill: selectedLearnSkill,
                               );

@@ -113,7 +113,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: Text(
-                  profile != null
+                  profile?.bio.isNotEmpty == true
+                      ? profile!.bio
+                      : profile != null
                       ? '${profile.name} teaches ${profile.teachesSkill} and wants to learn ${profile.learnsSkill}.'
                       : 'Yoga instructor with 8 years of experience. I love sharing mindfulness practices with my community.',
                   textAlign: TextAlign.center,

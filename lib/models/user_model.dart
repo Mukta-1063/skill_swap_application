@@ -3,6 +3,7 @@ class UserModel {
   final String name;
   final String email;
   final String location;
+  final String bio;
   final double tokens;
   final int successfulSwaps;
   final String teachesSkill;
@@ -13,6 +14,7 @@ class UserModel {
     required this.name,
     required this.email,
     required this.location,
+    required this.bio,
     required this.tokens,
     required this.successfulSwaps,
     required this.teachesSkill,
@@ -25,6 +27,7 @@ class UserModel {
       name: json['name'] ?? '',
       email: json['email'] ?? '',
       location: json['location'] ?? '',
+      bio: json['bio'] ?? '',
       tokens: (json['tokens'] ?? 0.0).toDouble(),
       successfulSwaps: json['successfulSwaps'] ?? 0,
       teachesSkill: json['teachesSkill'] ?? '',
@@ -38,6 +41,7 @@ class UserModel {
       'name': name,
       'email': email,
       'location': location,
+      'bio': bio,
       'tokens': tokens,
       'successfulSwaps': successfulSwaps,
       'teachesSkill': teachesSkill,

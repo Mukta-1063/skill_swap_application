@@ -23,6 +23,8 @@ class AuthProvider extends ChangeNotifier {
       name: 'Sabbir Rahman',
       email: 'demo@skillswap.com',
       location: 'Uttara, Dhaka',
+      bio:
+          'Yoga instructor with 8 years of experience. I love sharing mindfulness practices with my community.',
       tokens: 42.0,
       successfulSwaps: 12,
       teachesSkill: 'Bengali',
@@ -76,6 +78,7 @@ class AuthProvider extends ChangeNotifier {
       name: name,
       email: email,
       location: location,
+      bio: '',
       tokens: 10.0,
       successfulSwaps: 0,
       teachesSkill: teaches,

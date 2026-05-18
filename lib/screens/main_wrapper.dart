@@ -11,7 +11,7 @@ class MainWrapper extends StatefulWidget {
 }
 
 class _MainWrapperState extends State<MainWrapper> {
-  int _selectedIndex = 3;
+  int _selectedIndex = 0;
 
   final List<Widget> _screens = [
     const HomeScreen(),
