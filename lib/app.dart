@@ -1,0 +1,23 @@
+import 'package:flutter/material.dart';
+import 'package:skill_swap_project/screens/auth/login_screen.dart';
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'SkillSwap',
+      theme: ThemeData(
+        scaffoldBackgroundColor: const Color(0xFFFCFAF6),
+        fontFamily: 'Times New Roman',
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF4C8E63),
+          primary: const Color(0xFF4C8E63),
+        ),
+      ),
+      home: const LoginScreen(),
+    );
+  }
+}
