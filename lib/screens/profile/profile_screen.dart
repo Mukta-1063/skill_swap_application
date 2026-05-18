@@ -13,6 +13,12 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _availableForSwaps = true;
 
+  void _showSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = Provider.of<ProfileProvider>(context).profileData;
@@ -145,70 +151,74 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
               const SizedBox(height: 24),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8F5E9),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: Colors.green.withValues(alpha: 0.1),
+              InkWell(
+                onTap: () => _showSnackBar('Wallet management is coming soon.'),
+                borderRadius: BorderRadius.circular(24),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE8F5E9),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: Colors.green.withValues(alpha: 0.1),
+                    ),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFC8E6C9),
-                        shape: BoxShape.circle,
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFC8E6C9),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.bolt,
+                          color: Color(0xFF4C8E63),
+                          size: 24,
+                        ),
                       ),
-                      child: const Icon(
-                        Icons.bolt,
-                        color: Color(0xFF4C8E63),
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            profile != null
-                                ? '${profile.tokens.toStringAsFixed(4)} Tokens'
-                                : '42.0000 Tokens',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF4C8E63),
-                              fontFamily: 'Times New Roman',
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              profile != null
+                                  ? '${profile.tokens.toStringAsFixed(4)} Tokens'
+                                  : '42.0000 Tokens',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF4C8E63),
+                                fontFamily: 'Times New Roman',
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            "Tap to manage your wallet",
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.grey,
-                              fontFamily: 'Times New Roman',
+                            const SizedBox(height: 2),
+                            const Text(
+                              "Tap to manage your wallet",
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey,
+                                fontFamily: 'Times New Roman',
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF4C8E63),
-                        shape: BoxShape.circle,
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF4C8E63),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.arrow_forward,
+                          color: Colors.white,
+                          size: 18,
+                        ),
                       ),
-                      child: const Icon(
-                        Icons.arrow_forward,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -289,7 +299,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   TextButton.icon(
-                    onPressed: () {},
+                    onPressed: () => _showSnackBar('Add credentials feature will be available soon.'),
                     style: TextButton.styleFrom(
                       backgroundColor: const Color(0xFFE8F5E9),
                       shape: RoundedRectangleBorder(
@@ -371,17 +381,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Icons.location_on_outlined,
                 "Location",
                 trailingText: profile?.location ?? 'Northbridge',
+                onTap: () => _showSnackBar('Current location: ${profile?.location ?? 'Northbridge'}'),
               ),
               _buildListTile(
                 Icons.verified_user_outlined,
                 "Verification",
                 trailingText: "Verified",
                 trailingColor: const Color(0xFF4C8E63),
+                onTap: () => _showSnackBar('Your account is currently verified.'),
               ),
               _buildListTile(
                 Icons.account_balance_wallet_outlined,
                 "Wallet",
                 trailingText: "Manage tokens",
+                onTap: () => _showSnackBar('Wallet management is coming soon.'),
               ),
               const SizedBox(height: 16),
               _buildSectionTitle("PREFERENCES"),
@@ -389,21 +402,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Icons.track_changes,
                 "Search Radius",
                 trailingText: "20km",
+                onTap: () => _showSnackBar('Search radius settings are coming soon.'),
               ),
               _buildListTile(
                 Icons.notifications_none,
                 "Notifications",
                 trailingIcon: Icons.arrow_forward_ios,
+                onTap: () => _showSnackBar('Notification settings are coming soon.'),
               ),
               _buildListTile(
                 Icons.lock_outline,
                 "Privacy",
                 trailingIcon: Icons.arrow_forward_ios,
+                onTap: () => _showSnackBar('Privacy settings are coming soon.'),
               ),
               _buildListTile(
                 Icons.dark_mode_outlined,
                 "Appearance",
                 trailingText: "System",
+                onTap: () => _showSnackBar('Appearance settings are coming soon.'),
               ),
               const SizedBox(height: 40),
             ],
@@ -411,7 +428,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {},
+        onPressed: () => _showSnackBar('Create a new swap listing soon.'),
         backgroundColor: const Color(0xFF4C8E63),
         shape: const CircleBorder(),
         child: const Icon(Icons.add, color: Colors.white, size: 30),
@@ -513,13 +530,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   fontFamily: 'Times New Roman',
                 ),
               ),
-            if (trailingText != null && trailingIcon == null)
+            if (trailingText != null && (trailingIcon != null || onTap != null))
               const SizedBox(width: 4),
-            Icon(
-              trailingIcon ?? Icons.arrow_forward_ios,
-              size: 14,
-              color: Colors.grey.shade400,
-            ),
+            if (trailingIcon != null || onTap != null)
+              Icon(
+                trailingIcon ?? Icons.arrow_forward_ios,
+                size: 14,
+                color: Colors.grey.shade400,
+              ),
           ],
         ),
         onTap: onTap,
