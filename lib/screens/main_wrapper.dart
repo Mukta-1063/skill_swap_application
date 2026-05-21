@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:skill_swap_project/screens/home/home_screen.dart';
 import 'package:skill_swap_project/screens/chat/chat_list_screen.dart';
 import 'package:skill_swap_project/screens/profile/profile_screen.dart';
+import 'package:skill_swap_project/screens/swap/swaps_screen.dart';
 
 class MainWrapper extends StatefulWidget {
   const MainWrapper({super.key});
@@ -15,15 +16,7 @@ class _MainWrapperState extends State<MainWrapper> {
 
   final List<Widget> _screens = [
     const HomeScreen(),
-    const Scaffold(
-      body: Center(
-        child: Text(
-          "Swaps Board",
-
-          style: TextStyle(fontFamily: 'Times New Roman', fontSize: 18),
-        ),
-      ),
-    ),
+    const SwapsScreen(),
     const ChatListScreen(),
     const ProfileScreen(),
   ];
