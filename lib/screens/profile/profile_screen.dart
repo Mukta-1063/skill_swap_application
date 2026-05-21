@@ -14,8 +14,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _availableForSwaps = true;
 
   void _showSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
     );
   }
 
@@ -299,7 +307,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   TextButton.icon(
-                    onPressed: () => _showSnackBar('Add credentials feature will be available soon.'),
+                    onPressed: () => _showSnackBar(
+                      'Add credentials feature will be available soon.',
+                    ),
                     style: TextButton.styleFrom(
                       backgroundColor: const Color(0xFFE8F5E9),
                       shape: RoundedRectangleBorder(
@@ -381,14 +391,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Icons.location_on_outlined,
                 "Location",
                 trailingText: profile?.location ?? 'Northbridge',
-                onTap: () => _showSnackBar('Current location: ${profile?.location ?? 'Northbridge'}'),
+                onTap: () => _showSnackBar(
+                  'Current location: ${profile?.location ?? 'Northbridge'}',
+                ),
               ),
               _buildListTile(
                 Icons.verified_user_outlined,
                 "Verification",
                 trailingText: "Verified",
                 trailingColor: const Color(0xFF4C8E63),
-                onTap: () => _showSnackBar('Your account is currently verified.'),
+                onTap: () =>
+                    _showSnackBar('Your account is currently verified.'),
               ),
               _buildListTile(
                 Icons.account_balance_wallet_outlined,
@@ -402,13 +415,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Icons.track_changes,
                 "Search Radius",
                 trailingText: "20km",
-                onTap: () => _showSnackBar('Search radius settings are coming soon.'),
+                onTap: () =>
+                    _showSnackBar('Search radius settings are coming soon.'),
               ),
               _buildListTile(
                 Icons.notifications_none,
                 "Notifications",
                 trailingIcon: Icons.arrow_forward_ios,
-                onTap: () => _showSnackBar('Notification settings are coming soon.'),
+                onTap: () =>
+                    _showSnackBar('Notification settings are coming soon.'),
               ),
               _buildListTile(
                 Icons.lock_outline,
@@ -420,7 +435,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Icons.dark_mode_outlined,
                 "Appearance",
                 trailingText: "System",
-                onTap: () => _showSnackBar('Appearance settings are coming soon.'),
+                onTap: () =>
+                    _showSnackBar('Appearance settings are coming soon.'),
               ),
               const SizedBox(height: 40),
             ],
