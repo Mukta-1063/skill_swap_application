@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:skill_swap_project/screens/auth/login_screen.dart';
+import 'package:skill_swap_project/screens/auth/get_started_screen.dart';
 
 class SkillSwapApp extends StatelessWidget {
   const SkillSwapApp({super.key});
@@ -17,7 +18,7 @@ class SkillSwapApp extends StatelessWidget {
           primary: const Color(0xFF4C8E63),
         ),
       ),
-      home: const LoginScreen(),
+      home: const GetStartedScreen(),
     );
   }
 }
