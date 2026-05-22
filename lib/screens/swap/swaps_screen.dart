@@ -45,7 +45,7 @@ class _SwapsScreenState extends State<SwapsScreen>
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: const Color(0xFF4C8E63),
-          labelColor: const Color(0xFF4C8E63),
+          labelColor: const Color.fromARGB(255, 8, 92, 37),
           unselectedLabelColor: Colors.grey,
           labelStyle: const TextStyle(
             fontFamily: 'Times New Roman',
