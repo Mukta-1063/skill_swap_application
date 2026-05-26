@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:skill_swap_project/providers/auth_provider.dart';
+import '../../providers/discover_provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -9,6 +12,17 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _showInstructors = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<DiscoverProvider>(
+        context,
+        listen: false,
+      ).fetchDiscoverSkills();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -108,10 +122,58 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 8),
             Expanded(
-              child: ListView(
-                children: _showInstructors
-                    ? _buildInstructorList()
-                    : _buildLearnerList(),
+              child: Consumer<DiscoverProvider>(
+                builder: (context, provider, child) {
+                  if (provider.isLoading) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  if (provider.skills.isEmpty) {
+                    return const Center(
+                      child: Text(
+                        'No skills found in database.',
+                        style: TextStyle(
+                          fontFamily: 'Times New Roman',
+                          fontSize: 16,
+                        ),
+                      ),
+                    );
+                  }
+
+                  return ListView.builder(
+                    itemCount: provider.skills.length,
+                    itemBuilder: (context, index) {
+                      final skill = provider.skills[index];
+
+                      final skillId = skill['id']?.toString() ?? '';
+                      final title =
+                          skill['title']?.toString() ?? 'No Skill Title';
+                      final receiverId = skill['user_id']?.toString() ?? '';
+                      final location =
+                          skill['location']?.toString() ?? 'Unknown Location';
+
+                      final user = skill['users'] as Map<String, dynamic>?;
+                      final userName =
+                          user?['name']?.toString() ?? 'Unknown User';
+                      final initial = userName.isNotEmpty
+                          ? userName[0].toUpperCase()
+                          : 'S';
+
+                      return _buildDiscoverCard(
+                        context,
+                        provider,
+                        userName,
+                        location,
+                        title,
+                        title,
+                        initial,
+                        _showInstructors,
+                        receiverId,
+                        skillId,
+                      );
+                    },
+                  );
+                },
               ),
             ),
           ],
@@ -120,79 +182,17 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  List<Widget> _buildInstructorList() {
-    return [
-      _buildDiscoverCard(
-        "Shamiul Alim",
-        "Uttara, Dhaka",
-        "Web Development",
-        "Flutter",
-        "A",
-        true,
-      ),
-      _buildDiscoverCard(
-        "Raisul Islam",
-        "Banani, Dhaka",
-        "English Speaking",
-        "Math",
-        "S",
-        true,
-      ),
-      _buildDiscoverCard(
-        "R.K Mukta",
-        "Kishoreganj, Dhaka",
-        "Python AI",
-        "Video Editing",
-        "J",
-        true,
-      ),
-    ];
-  }
-
-  List<Widget> _buildLearnerList() {
-    return [
-      _buildDiscoverCard(
-        "Mukta",
-        "Uttara, Dhaka",
-        "",
-        "Data Structure & Algorithm",
-        "M",
-        false,
-      ),
-      _buildDiscoverCard(
-        "Raisul Islam",
-        "Kalpar, Dhaka",
-        "",
-        "Digital Marketing",
-        "R",
-        false,
-      ),
-      _buildDiscoverCard(
-        "Mika",
-        "Police bari, Dhaka",
-        "",
-        "Guitar Lessons",
-        "M",
-        false,
-      ),
-      _buildDiscoverCard(
-        "Turjoy",
-        "uttara, Dhaka",
-        "",
-        "mobile app development",
-        "T",
-        false,
-      ),
-    ];
-  }
-
   Widget _buildDiscoverCard(
+    BuildContext context,
+    DiscoverProvider provider,
     String name,
     String location,
     String teach,
     String learn,
     String initial,
     bool isInstructor,
+    String receiverId,
+    String skillId,
   ) {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
@@ -290,7 +290,55 @@ class _HomeScreenState extends State<HomeScreen> {
             width: double.infinity,
             height: 44,
             child: ElevatedButton(
-              onPressed: () {},
+              onPressed: () async {
+                final currentUser = Provider.of<AuthProvider>(
+                  context,
+                  listen: false,
+                ).currentUser;
+                final userId = currentUser?.id;
+                if (userId == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Please log in first!')),
+                  );
+                  return;
+                }
+
+                bool success = false;
+                if (isInstructor) {
+                  success = await provider.sendSwapRequestFromDiscover(
+                    receiverId,
+                    skillId,
+                    senderId: userId,
+                  );
+                } else {
+                  success = await provider.sendHelpRequestFromDiscover(
+                    receiverId,
+                    learn,
+                    senderId: userId,
+                  );
+                }
+
+                if (success && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        isInstructor
+                            ? 'Connect request sent successfully!'
+                            : 'Help request sent successfully!',
+                        style: const TextStyle(fontFamily: 'Times New Roman'),
+                      ),
+                    ),
+                  );
+                } else if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Failed to send request. Check your internet/database.',
+                      ),
+                    ),
+                  );
+                }
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF4C8E63),
                 shape: RoundedRectangleBorder(

@@ -1,14 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:skill_swap_project/app.dart';
 import 'package:skill_swap_project/providers/auth_provider.dart';
 import 'package:skill_swap_project/providers/chat_provider.dart';
 import 'package:skill_swap_project/providers/notification_provider.dart';
 import 'package:skill_swap_project/providers/profile_provider.dart';
 import 'package:skill_swap_project/providers/skill_provider.dart';
+import 'package:skill_swap_project/providers/discover_provider.dart';
+import 'package:skill_swap_project/providers/swap_provider.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: 'https://kkuwpapmzgigyjkzhzsx.supabase.co',
+    anonKey: 'sb_publishable_UpGk5KXikvkfe-w8-F2ZPg_-8Gd5-0B',
+  );
+
   runApp(
     MultiProvider(
       providers: [
@@ -19,6 +28,8 @@ void main() {
           create: (_) => ProfileProvider()..loadUserProfile(),
         ),
         ChangeNotifierProvider(create: (_) => SkillProvider()),
+        ChangeNotifierProvider(create: (_) => DiscoverProvider()),
+        ChangeNotifierProvider(create: (_) => SwapProvider()),
       ],
       child: const SkillSwapApp(),
     ),

@@ -1,73 +1,77 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class SwapProvider extends ChangeNotifier {
+class DiscoverProvider extends ChangeNotifier {
   final _supabase = Supabase.instance.client;
   bool _isLoading = false;
-  List<Map<String, dynamic>> _activeSwaps = [];
-  List<Map<String, dynamic>> _pendingSwaps = [];
-  List<Map<String, dynamic>> _completedSwaps = [];
+  List<Map<String, dynamic>> _skills = [];
 
   bool get isLoading => _isLoading;
-  List<Map<String, dynamic>> get activeSwaps => _activeSwaps;
-  List<Map<String, dynamic>> get pendingSwaps => _pendingSwaps;
-  List<Map<String, dynamic>> get completedSwaps => _completedSwaps;
+  List<Map<String, dynamic>> get skills => _skills;
 
-  Future<void> fetchSwaps() async {
+  Future<void> fetchDiscoverSkills() async {
     _isLoading = true;
     notifyListeners();
 
-    final userId = _supabase.auth.currentUser?.id;
-    if (userId == null) return;
-
     try {
       final response = await _supabase
-          .from('swaps')
-          .select('*, profiles!sender_id(*), receiver:profiles!receiver_id(*)')
-          .or('sender_id.eq.$userId,receiver_id.eq.$userId');
+          .from('skills')
+          .select('*, users:user_id(*)');
 
-      final allSwaps = List<Map<String, dynamic>>.from(response);
-
-      _activeSwaps = allSwaps
-          .where((swap) => swap['status'] == 'Active')
-          .toList();
-      _pendingSwaps = allSwaps
-          .where((swap) => swap['status'] == 'Pending')
-          .toList();
-      _completedSwaps = allSwaps
-          .where((swap) => swap['status'] == 'Completed')
-          .toList();
+      _skills = List<Map<String, dynamic>>.from(response);
     } catch (e) {
-      debugPrint("Error fetching swaps: $e");
+      debugPrint("Error fetching discover skills: $e");
     } finally {
       _isLoading = false;
       notifyListeners();
     }
   }
 
-  Future<void> sendSwapRequest(String receiverId, String skill) async {
-    final userId = _supabase.auth.currentUser?.id;
-    if (userId == null) return;
+  Future<bool> sendSwapRequestFromDiscover(
+    String receiverId,
+    String skillName, {
+    String? senderId,
+  }) async {
+    final userId = senderId ?? _supabase.auth.currentUser?.id;
+    if (userId == null) return false;
 
     try {
       await _supabase.from('swaps').insert({
         'sender_id': userId,
         'receiver_id': receiverId,
-        'skill_name': skill,
+        'skill_name': skillName,
         'status': 'Pending',
+        'request_type': 'Swap',
+        'created_at': DateTime.now().toIso8601String(),
       });
-      await fetchSwaps();
+      return true;
     } catch (e) {
       debugPrint("Error sending swap request: $e");
+      return false;
     }
   }
 
-  Future<void> updateSwapStatus(String swapId, String status) async {
+  Future<bool> sendHelpRequestFromDiscover(
+    String receiverId,
+    String skillName, {
+    String? senderId,
+  }) async {
+    final userId = senderId ?? _supabase.auth.currentUser?.id;
+    if (userId == null) return false;
+
     try {
-      await _supabase.from('swaps').update({'status': status}).eq('id', swapId);
-      await fetchSwaps();
+      await _supabase.from('swaps').insert({
+        'sender_id': userId,
+        'receiver_id': receiverId,
+        'skill_name': skillName,
+        'status': 'Pending',
+        'request_type': 'Help',
+        'created_at': DateTime.now().toIso8601String(),
+      });
+      return true;
     } catch (e) {
-      debugPrint("Error updating swap status: $e");
+      debugPrint("Error sending help request: $e");
+      return false;
     }
   }
 }
