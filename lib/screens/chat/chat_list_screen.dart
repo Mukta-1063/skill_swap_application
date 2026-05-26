@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:skill_swap_project/providers/chat_provider.dart';
 import 'chat_room_screen.dart';
 
 class ChatListScreen extends StatelessWidget {
@@ -6,6 +8,8 @@ class ChatListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final chatProvider = context.watch<ChatProvider>();
+
     return Scaffold(
       backgroundColor: const Color(0xFFFCFAF6),
       appBar: AppBar(
@@ -24,34 +28,21 @@ class ChatListScreen extends StatelessWidget {
       ),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16.0),
-        child: ListView(
-          children: [
-            const SizedBox(height: 12),
-            _buildChatTile(
+        child: ListView.builder(
+          itemCount: chatProvider.chats.length + 1,
+          itemBuilder: (context, index) {
+            if (index == 0) return const SizedBox(height: 12);
+            final chat = chatProvider.chats[index - 1];
+            return _buildChatTile(
               context,
-              "Asif Rahman",
-              "Hey, are you free for the Python swap tomorrow?",
-              "2m ago",
-              "A",
-              true,
-            ),
-            _buildChatTile(
-              context,
-              "Sara Khan",
-              "Thank you! The English session was great.",
-              "1h ago",
-              "S",
-              false,
-            ),
-            _buildChatTile(
-              context,
-              "John Doe",
-              "Sent a swap request",
-              "Yesterday",
-              "J",
-              false,
-            ),
-          ],
+              chat.id,
+              chat.senderName,
+              chat.lastMessage,
+              chat.time,
+              chat.senderName[0],
+              chat.unreadCount > 0,
+            );
+          },
         ),
       ),
     );
@@ -59,6 +50,7 @@ class ChatListScreen extends StatelessWidget {
 
   Widget _buildChatTile(
     BuildContext context,
+    String chatId,
     String name,
     String lastMsg,
     String time,
@@ -134,7 +126,8 @@ class ChatListScreen extends StatelessWidget {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => ChatRoomScreen(userName: name),
+              builder: (context) =>
+                  ChatRoomScreen(chatId: chatId, userName: name),
             ),
           );
         },

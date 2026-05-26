@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:skill_swap_project/providers/chat_provider.dart';
 
 class ChatRoomScreen extends StatefulWidget {
+  final String chatId;
   final String userName;
-  const ChatRoomScreen({super.key, required this.userName});
+  const ChatRoomScreen({
+    super.key,
+    required this.chatId,
+    required this.userName,
+  });
 
   @override
   State<ChatRoomScreen> createState() => _ChatRoomScreenState();
@@ -12,7 +19,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   final _messageController = TextEditingController();
 
   @override
+  Widget dispose() {
+    _messageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final chatProvider = context.watch<ChatProvider>();
+    final messages = chatProvider.getMessages(widget.chatId);
+
     return Scaffold(
       backgroundColor: const Color(0xFFFCFAF6),
       appBar: AppBar(
@@ -56,22 +72,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       body: Column(
         children: [
           Expanded(
-            child: ListView(
+            child: ListView.builder(
+              reverse: false,
               padding: const EdgeInsets.all(16),
-              children: [
-                _buildMessageBubble(
-                  "Hi there! I saw you want to learn Python.",
-                  false,
-                ),
-                _buildMessageBubble(
-                  "Yes! And I can teach you Web Development in exchange.",
-                  true,
-                ),
-                _buildMessageBubble(
-                  "That sounds perfect! Are you free for a session tomorrow?",
-                  false,
-                ),
-              ],
+              itemCount: messages.length,
+              itemBuilder: (context, index) {
+                final message = messages[index];
+                final isMe = index % 2 == 1;
+                return _buildMessageBubble(message, isMe);
+              },
             ),
           ),
           Container(
@@ -108,6 +117,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   const SizedBox(width: 8),
                   GestureDetector(
                     onTap: () {
+                      final text = _messageController.text.trim();
+                      if (text.isEmpty) return;
+                      chatProvider.sendMessage(widget.chatId, text);
                       _messageController.clear();
                     },
                     child: Container(

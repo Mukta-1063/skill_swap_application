@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:skill_swap_project/screens/auth/login_screen.dart';
 import 'package:skill_swap_project/screens/auth/get_started_screen.dart';
 
 class SkillSwapApp extends StatelessWidget {
