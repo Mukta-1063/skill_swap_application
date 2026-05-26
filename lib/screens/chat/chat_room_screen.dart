@@ -19,7 +19,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   final _messageController = TextEditingController();
 
   @override
-  Widget dispose() {
+  void dispose() {
     _messageController.dispose();
     super.dispose();
   }
