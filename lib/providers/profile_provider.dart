@@ -1,25 +1,36 @@
 import 'package:flutter/material.dart';
-import 'package:skill_swap_project/models/user_model.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../models/user_model.dart';
 
 class ProfileProvider with ChangeNotifier {
+  final _supabase = Supabase.instance.client;
   UserModel? _profileData;
+  bool _isLoading = false;
 
   UserModel? get profileData => _profileData;
+  bool get isLoading => _isLoading;
 
-  void loadUserProfile() {
-    _profileData = UserModel(
-      id: 'usr_99',
-      name: 'Sabbir Rahman',
-      email: 'sabbir@university.edu',
-      location: 'Uttara, Dhaka',
-      bio:
-          'Yoga instructor with 8 years of experience. I love sharing mindfulness practices with my community.',
-      tokens: 42.0,
-      successfulSwaps: 12,
-      teachesSkill: 'Bengali',
-      learnsSkill: 'Python',
-    );
+  Future<void> loadUserProfile() async {
+    final user = _supabase.auth.currentUser;
+    if (user == null) return;
+
+    _isLoading = true;
     notifyListeners();
+
+    try {
+      final response = await _supabase
+          .from('users')
+          .select()
+          .eq('id', user.id)
+          .single();
+
+      _profileData = UserModel.fromJson(response);
+    } catch (e) {
+      debugPrint("Error loading user profile: $e");
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   void setProfile(UserModel profile) {
@@ -32,60 +43,68 @@ class ProfileProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  void updateTokens(double amount) {
-    if (_profileData != null) {
-      _profileData = UserModel(
-        id: _profileData!.id,
-        name: _profileData!.name,
-        email: _profileData!.email,
-        location: _profileData!.location,
-        bio: _profileData!.bio,
-        tokens: _profileData!.tokens + amount,
-        successfulSwaps: _profileData!.successfulSwaps,
-        teachesSkill: _profileData!.teachesSkill,
-        learnsSkill: _profileData!.learnsSkill,
-      );
-      notifyListeners();
+  Future<void> updateTokens(double amount) async {
+    final user = _supabase.auth.currentUser;
+    if (user == null || _profileData == null) return;
+
+    try {
+      final newTokens = _profileData!.tokens + amount;
+
+      await _supabase
+          .from('users')
+          .update({'wallet_balance': newTokens})
+          .eq('id', user.id);
+
+      await loadUserProfile();
+    } catch (e) {
+      debugPrint("Error updating tokens: $e");
     }
   }
 
-  void incrementSuccessfulSwaps() {
-    if (_profileData != null) {
-      _profileData = UserModel(
-        id: _profileData!.id,
-        name: _profileData!.name,
-        email: _profileData!.email,
-        location: _profileData!.location,
-        bio: _profileData!.bio,
-        tokens: _profileData!.tokens,
-        successfulSwaps: _profileData!.successfulSwaps + 1,
-        teachesSkill: _profileData!.teachesSkill,
-        learnsSkill: _profileData!.learnsSkill,
-      );
-      notifyListeners();
+  Future<void> incrementSuccessfulSwaps() async {
+    final user = _supabase.auth.currentUser;
+    if (user == null || _profileData == null) return;
+
+    try {
+      final newSwaps = _profileData!.successfulSwaps + 1;
+
+      await _supabase
+          .from('users')
+          .update({'successful_swaps': newSwaps})
+          .eq('id', user.id);
+
+      await loadUserProfile();
+    } catch (e) {
+      debugPrint("Error incrementing swaps: $e");
     }
   }
 
-  void updateProfile({
+  Future<void> updateProfile({
     String? name,
     String? location,
     String? bio,
     String? teachesSkill,
     String? learnsSkill,
-  }) {
-    if (_profileData != null) {
-      _profileData = UserModel(
-        id: _profileData!.id,
-        name: name ?? _profileData!.name,
-        email: _profileData!.email,
-        location: location ?? _profileData!.location,
-        bio: bio ?? _profileData!.bio,
-        tokens: _profileData!.tokens,
-        successfulSwaps: _profileData!.successfulSwaps,
-        teachesSkill: teachesSkill ?? _profileData!.teachesSkill,
-        learnsSkill: learnsSkill ?? _profileData!.learnsSkill,
-      );
-      notifyListeners();
+  }) async {
+    final user = _supabase.auth.currentUser;
+    if (user == null || _profileData == null) return;
+
+    try {
+      final Map<String, dynamic> updates = {
+        if (name != null) 'name': name,
+        if (location != null) 'location': location,
+        if (bio != null) 'bio': bio,
+        if (teachesSkill != null) 'teaches_skill': teachesSkill,
+        if (learnsSkill != null) 'learns_skill': learnsSkill,
+      };
+
+      if (updates.isNotEmpty) {
+        await _supabase.from('users').update(updates).eq('id', user.id);
+
+        await loadUserProfile();
+      }
+    } catch (e) {
+      debugPrint("Error updating profile: $e");
     }
   }
 }

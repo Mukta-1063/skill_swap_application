@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  geocoding: ^4.0.0
+  geolocator: ^14.0.3
   provider: ^6.1.2
   supabase_flutter: ^2.8.0
 

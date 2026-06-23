@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:skill_swap_project/models/user_model.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
+import '../models/user_model.dart';
 
 class AuthProvider extends ChangeNotifier {
+  final _supabase = Supabase.instance.client;
   bool _isLoading = false;
   UserModel? _currentUser;
-  final Map<String, String> _credentials = {};
-  final Map<String, UserModel> _accounts = {};
 
   bool get isLoading => _isLoading;
   bool get isLoggedIn => _currentUser != null;
@@ -13,88 +15,185 @@ class AuthProvider extends ChangeNotifier {
   String? get username => _currentUser?.name;
   String? get email => _currentUser?.email;
 
-  AuthProvider() {
-    _addDefaultAccount();
-  }
-
-  void _addDefaultAccount() {
-    final defaultUser = UserModel(
-      id: 'usr_99',
-      name: 'Sabbir Rahman',
-      email: 'demo@skillswap.com',
-      location: 'Uttara, Dhaka',
-      bio:
-          'Yoga instructor with 8 years of experience. I love sharing mindfulness practices with my community.',
-      tokens: 42.0,
-      successfulSwaps: 12,
-      teachesSkill: 'Bengali',
-      learnsSkill: 'Python',
-    );
-    _accounts[defaultUser.email] = defaultUser;
-    _credentials[defaultUser.email] = 'password123';
-  }
-
   void setLoading(bool value) {
     _isLoading = value;
     notifyListeners();
   }
 
+  Future<String> _getCurrentLocationName() async {
+    try {
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          return 'Dhaka';
+        }
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        return 'Dhaka';
+      }
+
+      Position position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.low,
+        ),
+      );
+
+      List<Placemark> placemarks = await placemarkFromCoordinates(
+        position.latitude,
+        position.longitude,
+      );
+
+      if (placemarks.isNotEmpty) {
+        return placemarks.first.subAdministrativeArea ??
+            placemarks.first.locality ??
+            'Dhaka';
+      }
+      return 'Dhaka';
+    } catch (e) {
+      debugPrint("Location Fetch Error: $e");
+      return 'Dhaka';
+    }
+  }
+
   Future<bool> login(String email, String password) async {
     setLoading(true);
-    await Future.delayed(const Duration(seconds: 2));
 
-    final isValid = _credentials[email] == password;
-    if (isValid) {
-      _currentUser = _accounts[email];
-    } else {
+    try {
+      final AuthResponse response = await _supabase.auth.signInWithPassword(
+        email: email.trim(),
+        password: password.trim(),
+      );
+
+      final String? userId = response.user?.id;
+
+      if (userId != null) {
+        String currentDistrict = await _getCurrentLocationName();
+
+        try {
+          await _supabase
+              .from('users')
+              .update({'location': currentDistrict})
+              .eq('id', userId);
+        } catch (e) {
+          debugPrint("Failed to update dynamic location in DB: $e");
+        }
+
+        try {
+          final userData = await _supabase
+              .from('users')
+              .select()
+              .eq('id', userId)
+              .single();
+
+          _currentUser = UserModel.fromJson(userData);
+        } catch (dbError) {
+          debugPrint("Database Fetch Warning: $dbError");
+          _currentUser = UserModel(
+            id: userId,
+            name: response.user?.userMetadata?['full_name'] ?? 'User',
+            email: response.user?.email ?? email.trim(),
+            location: currentDistrict,
+            bio: '',
+            successfulSwaps: 0,
+            teachesSkill: response.user?.userMetadata?['teaches_skill'] ?? '',
+            learnsSkill: response.user?.userMetadata?['learns_skill'] ?? '',
+            tokens: 0.0,
+          );
+        }
+
+        setLoading(false);
+        return true;
+      }
+
+      setLoading(false);
+      return false;
+    } catch (e) {
+      debugPrint("Login Error: $e");
       _currentUser = null;
+      setLoading(false);
+      rethrow;
     }
-
-    setLoading(false);
-    return isValid;
   }
 
   Future<bool> register(
     String name,
     String email,
-    String password, {
-    String location = 'Northbridge',
-    String teaches = 'Bengali',
-    String learns = 'Python',
-  }) async {
-    if (name.isEmpty || email.isEmpty || password.isEmpty) {
-      return false;
-    }
-
-    if (_accounts.containsKey(email)) {
-      return false;
+    String password,
+    String phone,
+    String teaches,
+    String learns,
+  ) async {
+    if (name.trim().isEmpty ||
+        email.trim().isEmpty ||
+        password.trim().isEmpty ||
+        phone.trim().isEmpty ||
+        teaches.trim().isEmpty ||
+        learns.trim().isEmpty) {
+      throw 'Please fill in all fields.';
     }
 
     setLoading(true);
-    await Future.delayed(const Duration(seconds: 2));
 
-    final newUser = UserModel(
-      id: 'usr_${_accounts.length + 1}',
-      name: name,
-      email: email,
-      location: location,
-      bio: '',
-      tokens: 10.0,
-      successfulSwaps: 0,
-      teachesSkill: teaches,
-      learnsSkill: learns,
-    );
+    try {
+      final AuthResponse response = await _supabase.auth.signUp(
+        email: email.trim(),
+        password: password.trim(),
+        data: {
+          'full_name': name.trim(),
+          'phone': phone.trim(),
+          'teaches_skill': teaches.trim(),
+          'learns_skill': learns.trim(),
+        },
+      );
 
-    _accounts[email] = newUser;
-    _credentials[email] = password;
-    _currentUser = newUser;
+      final String? userId = response.user?.id;
 
-    setLoading(false);
-    return true;
+      if (userId != null) {
+        String currentDistrict = await _getCurrentLocationName();
+
+        final Map<String, dynamic> userPayload = {
+          'id': userId,
+          'name': name.trim(),
+          'email': email.trim(),
+          'phone': phone.trim(),
+          'location': currentDistrict,
+          'bio': '',
+          'wallet_balance': 100.0,
+          'successful_swaps': 0,
+          'teaches_skill': teaches.trim(),
+          'learns_skill': learns.trim(),
+        };
+
+        try {
+          await _supabase.from('users').insert(userPayload);
+        } catch (dbError) {
+          debugPrint("Database Insert Warning: $dbError");
+        }
+
+        _currentUser = UserModel.fromJson(userPayload);
+        setLoading(false);
+        return true;
+      }
+
+      setLoading(false);
+      return false;
+    } catch (e) {
+      debugPrint("Registration Error: $e");
+      setLoading(false);
+      rethrow;
+    }
   }
 
-  void logout() {
-    _currentUser = null;
-    notifyListeners();
+  Future<void> logout() async {
+    try {
+      await _supabase.auth.signOut();
+    } catch (e) {
+      debugPrint("Logout Error: $e");
+    } finally {
+      _currentUser = null;
+      notifyListeners();
+    }
   }
 }

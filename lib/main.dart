@@ -13,10 +13,15 @@ import 'package:skill_swap_project/providers/swap_provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Supabase.initialize(
-    url: 'https://kkuwpapmzgigyjkzhzsx.supabase.co',
-    anonKey: 'sb_publishable_UpGk5KXikvkfe-w8-F2ZPg_-8Gd5-0B',
-  );
+  try {
+    await Supabase.initialize(
+      url: 'https://kkuwpapmzgigyjkzhzsx.supabase.co',
+      anonKey: 'sb_publishable_UpGk5KXikvkfe-w8-F2ZPg_-8Gd5-0B',
+    );
+    debugPrint("✅ Supabase connected successfully!");
+  } catch (e) {
+    debugPrint("❌ Supabase connection failed: $e");
+  }
 
   runApp(
     MultiProvider(

@@ -20,10 +20,7 @@ class SupabaseService {
 
   Future<List<SkillModel>> fetchDiscoverSkills() async {
     try {
-      final response = await _client
-          .from('skills')
-          .select('*, users:user_id(*)')
-          .order('created_at', ascending: false);
+      final response = await _client.from('discover').select();
 
       return (response as List)
           .map((json) => SkillModel.fromJson(json))
@@ -58,7 +55,6 @@ class SupabaseService {
         'receiver_id': receiverId,
         'skill_id': skillId,
         'status': status,
-        'created_at': DateTime.now().toIso8601String(),
       });
       return true;
     } catch (e) {
@@ -78,8 +74,6 @@ class SupabaseService {
         'receiver_id': receiverId,
         'skill_name': skillName,
         'status': status,
-        'request_type': 'Help',
-        'created_at': DateTime.now().toIso8601String(),
       });
       return true;
     } catch (e) {

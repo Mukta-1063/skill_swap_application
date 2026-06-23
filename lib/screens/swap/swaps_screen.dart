@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/swap_provider.dart';
 
 class SwapsScreen extends StatefulWidget {
   const SwapsScreen({super.key});
@@ -7,258 +9,256 @@ class SwapsScreen extends StatefulWidget {
   State<SwapsScreen> createState() => _SwapsScreenState();
 }
 
-class _SwapsScreenState extends State<SwapsScreen>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-
+class _SwapsScreenState extends State<SwapsScreen> {
   @override
   void initState() {
     super.initState();
-    {
-      _tabController = TabController(length: 3, vsync: this);
-    }
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<SwapProvider>(context, listen: false).fetchSwaps();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFFCFAF6),
-      appBar: AppBar(
+    final swapProvider = Provider.of<SwapProvider>(context);
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
         backgroundColor: const Color(0xFFFCFAF6),
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        title: const Text(
-          "Swaps Board",
-          style: TextStyle(
-            color: Color(0xFF222222),
-            fontWeight: FontWeight.bold,
-            fontSize: 24,
-            fontFamily: 'Times New Roman',
+        appBar: AppBar(
+          backgroundColor: const Color(0xFFFCFAF6),
+          elevation: 0,
+          title: const Text(
+            'Skill Swap Requests',
+            style: TextStyle(
+              fontFamily: 'Times New Roman',
+              fontWeight: FontWeight.bold,
+              color: Colors.black,
+            ),
+          ),
+          bottom: const TabBar(
+            labelColor: Color(0xFF4C8E63),
+            unselectedLabelColor: Colors.grey,
+            indicatorColor: Color(0xFF4C8E63),
+            tabs: [
+              Tab(text: 'Active (Accepted)'),
+              Tab(text: 'Pending'),
+            ],
           ),
         ),
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: const Color(0xFF4C8E63),
-          labelColor: const Color.fromARGB(255, 8, 92, 37),
-          unselectedLabelColor: Colors.grey,
-          labelStyle: const TextStyle(
-            fontFamily: 'Times New Roman',
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
-          tabs: const [
-            Tab(text: "Active"),
-            Tab(text: "Pending"),
-            Tab(text: "Completed"),
-          ],
-        ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [_buildActiveTab(), _buildPendingTab(), _buildCompletedTab()],
-      ),
-    );
-  }
-
-  Widget _buildActiveTab() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _buildSwapCard(
-          "Rabeya",
-          "Web Development",
-          "Flutter",
-          "A",
-          isActive: true,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPendingTab() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _buildSwapCard(
-          "Mukta",
-          "English Speaking",
-          "Math",
-          "S",
-          isPending: true,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCompletedTab() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _buildSwapCard(
-          "Turjoy",
-          "Python AI",
-          "Video Editing",
-          "J",
-          isCompleted: true,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSwapCard(
-    String name,
-    String teach,
-    String learn,
-    String initial, {
-    bool isActive = false,
-    bool isPending = false,
-    bool isCompleted = false,
-  }) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFEFEFEF)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: const Color(0xFF7CB686),
-                child: Text(
-                  initial,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontFamily: 'Times New Roman',
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+        body: swapProvider.isLoading
+            ? const Center(
+                child: CircularProgressIndicator(color: Color(0xFF4C8E63)),
+              )
+            : TabBarView(
+                children: [
+                  _buildActiveList(swapProvider.acceptedSwaps),
+                  _buildPendingList(swapProvider.pendingSwaps, swapProvider),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+    );
+  }
+
+  Widget _buildActiveList(List<Map<String, dynamic>> swaps) {
+    if (swaps.isEmpty) {
+      return const Center(
+        child: Text(
+          'No active swaps',
+          style: TextStyle(fontFamily: 'Times New Roman'),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      itemCount: swaps.length,
+      itemBuilder: (context, index) {
+        final swap = swaps[index];
+        final senderData = swap['sender'];
+        final String name = senderData?['name'] ?? 'Unknown';
+
+        return Card(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          color: Colors.white,
+          elevation: 1,
+          child: ListTile(
+            title: Text(
+              name,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Times New Roman',
+              ),
+            ),
+            subtitle: Text(
+              'Skill: ${swap['skill_name'] ?? 'Not Specified'}',
+              style: const TextStyle(fontFamily: 'Times New Roman'),
+            ),
+            trailing: const Icon(Icons.chat, color: Color(0xFF4C8E63)),
+            onTap: () {
+              _openChatScreen(swap);
+            },
+            onLongPress: () {
+              _showDetailsDialog(swap);
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPendingList(
+    List<Map<String, dynamic>> swaps,
+    SwapProvider provider,
+  ) {
+    if (swaps.isEmpty) {
+      return const Center(
+        child: Text(
+          'No pending requests',
+          style: TextStyle(fontFamily: 'Times New Roman'),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      itemCount: swaps.length,
+      itemBuilder: (context, index) {
+        final swap = swaps[index];
+        final senderData = swap['sender'];
+        final String name = senderData?['name'] ?? 'Unknown';
+        final String swapId = swap['id']?.toString() ?? '';
+
+        return Card(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          color: Colors.white,
+          elevation: 1,
+          child: ExpansionTile(
+            title: Text(
+              name,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Times New Roman',
+              ),
+            ),
+            subtitle: const Text(
+              'Status: Pending',
+              style: TextStyle(fontFamily: 'Times New Roman'),
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Text(
-                      name,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'Times New Roman',
+                    TextButton(
+                      onPressed: () => _showDetailsDialog(swap),
+                      child: const Text(
+                        'Details',
+                        style: TextStyle(color: Colors.grey),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      teach.isEmpty
-                          ? "Learning: $learn"
-                          : "Swapping: $teach ⇄ $learn",
-                      style: const TextStyle(
-                        color: Colors.grey,
-                        fontSize: 14,
-                        fontFamily: 'Times New Roman',
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      onPressed: () async {
+                        if (swapId.isNotEmpty) {
+                          await provider.updateSwapStatus(swapId, 'Rejected');
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red.shade400,
+                      ),
+                      child: const Text(
+                        'Reject',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      onPressed: () async {
+                        if (swapId.isNotEmpty) {
+                          await provider.updateSwapStatus(swapId, 'Accepted');
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF4C8E63),
+                      ),
+                      child: const Text(
+                        'Accept',
+                        style: TextStyle(color: Colors.white),
                       ),
                     ),
                   ],
                 ),
               ),
-              _buildStatusBadge(isActive, isPending, isCompleted),
             ],
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () {},
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFF4C8E63)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  child: const Text(
-                    "View Details",
-                    style: TextStyle(
-                      fontFamily: 'Times New Roman',
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF4C8E63),
-                    ),
-                  ),
-                ),
-              ),
-              if (isActive || isPending) ...[
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {},
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4C8E63),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      elevation: 0,
-                    ),
-                    child: Text(
-                      isActive ? "Chat Now" : "Accept",
-                      style: const TextStyle(
-                        fontFamily: 'Times New Roman',
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildStatusBadge(bool isActive, bool isPending, bool isCompleted) {
-    Color bg = const Color(0xFFE8F5E9);
-    Color textCol = const Color(0xFF4C8E63);
-    String status = "Active";
+  void _openChatScreen(Map<String, dynamic> swap) {
+    final senderData = swap['sender'];
+    final String name = senderData?['name'] ?? 'User';
+    final String swapId = swap['id']?.toString() ?? '';
 
-    if (isPending) {
-      bg = const Color(0xFFFFF8E1);
-      textCol = Colors.orange.shade800;
-      status = "Pending";
-    } else if (isCompleted) {
-      bg = Colors.grey.shade100;
-      textCol = Colors.grey.shade700;
-      status = "Completed";
-    }
+    debugPrint("Opening chat for swapId: $swapId with $name");
+  }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        status,
-        style: TextStyle(
-          color: textCol,
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          fontFamily: 'Times New Roman',
+  void _showDetailsDialog(Map<String, dynamic> swap) {
+    final senderData = swap['sender'];
+    final receiverData = swap['receiver'];
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text(
+          'Swap Information Details',
+          style: TextStyle(
+            fontFamily: 'Times New Roman',
+            fontWeight: FontWeight.bold,
+          ),
         ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Sender: ${senderData?['name'] ?? 'Unknown'}',
+              style: const TextStyle(fontFamily: 'Times New Roman'),
+            ),
+            Text(
+              'Sender Email: ${senderData?['email'] ?? 'N/A'}',
+              style: const TextStyle(fontFamily: 'Times New Roman'),
+            ),
+            Text(
+              'Location: ${senderData?['location'] ?? 'N/A'}',
+              style: const TextStyle(fontFamily: 'Times New Roman'),
+            ),
+            const Divider(),
+            Text(
+              'Receiver: ${receiverData?['name'] ?? 'Unknown'}',
+              style: const TextStyle(fontFamily: 'Times New Roman'),
+            ),
+            Text(
+              'Requested Skill: ${swap['skill_name'] ?? 'N/A'}',
+              style: const TextStyle(fontFamily: 'Times New Roman'),
+            ),
+            Text(
+              'Current Status: ${swap['status'] ?? 'Pending'}',
+              style: const TextStyle(fontFamily: 'Times New Roman'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              'Close',
+              style: TextStyle(color: Color(0xFF4C8E63)),
+            ),
+          ),
+        ],
       ),
     );
   }

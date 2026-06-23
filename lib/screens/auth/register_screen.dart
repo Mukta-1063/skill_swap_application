@@ -15,19 +15,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final nameController = TextEditingController();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+  final phoneController = TextEditingController();
+  final teachesController = TextEditingController();
+  final learnsController = TextEditingController();
 
-  String selectedOfferSkill = 'Bengali';
-  String selectedLearnSkill = 'Python';
-
-  final List<String> skillsList = [
-    'Bengali',
-    'English',
-    'Math',
-    'Video Editing',
-    'Python',
-    'Flutter',
-    'Web Development',
-  ];
+  @override
+  void dispose() {
+    nameController.dispose();
+    emailController.dispose();
+    passwordController.dispose();
+    phoneController.dispose();
+    teachesController.dispose();
+    learnsController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -108,10 +109,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         const SizedBox(height: 6),
                         TextField(
                           controller: emailController,
+                          keyboardType: TextInputType.emailAddress,
                           decoration: InputDecoration(
                             hintText: "Enter your email",
                             prefixIcon: const Icon(
                               Icons.email_outlined,
+                              color: Colors.grey,
+                            ),
+                            filled: true,
+                            fillColor: const Color(0xFFF7F5F0),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          "Phone Number",
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontFamily: 'Times New Roman',
+                            color: Colors.grey,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: phoneController,
+                          keyboardType: TextInputType.phone,
+                          decoration: InputDecoration(
+                            hintText: "Enter phone number",
+                            prefixIcon: const Icon(
+                              Icons.phone_outlined,
                               color: Colors.grey,
                             ),
                             filled: true,
@@ -159,9 +188,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        DropdownButtonFormField<String>(
-                          initialValue: selectedOfferSkill,
+                        TextField(
+                          controller: teachesController,
                           decoration: InputDecoration(
+                            hintText: "e.g., Flutter, Piano, Math",
                             prefixIcon: const Icon(
                               Icons.school_outlined,
                               color: Colors.grey,
@@ -173,16 +203,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               borderSide: BorderSide.none,
                             ),
                           ),
-                          items: skillsList
-                              .map(
-                                (skill) => DropdownMenuItem(
-                                  value: skill,
-                                  child: Text(skill),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) =>
-                              setState(() => selectedOfferSkill = value!),
                         ),
                         const SizedBox(height: 16),
                         const Text(
@@ -194,9 +214,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        DropdownButtonFormField<String>(
-                          initialValue: selectedLearnSkill,
+                        TextField(
+                          controller: learnsController,
                           decoration: InputDecoration(
+                            hintText: "e.g., Python, UI Design, Guitar",
                             prefixIcon: const Icon(
                               Icons.search_outlined,
                               color: Colors.grey,
@@ -208,16 +229,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               borderSide: BorderSide.none,
                             ),
                           ),
-                          items: skillsList
-                              .map(
-                                (skill) => DropdownMenuItem(
-                                  value: skill,
-                                  child: Text(skill),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) =>
-                              setState(() => selectedLearnSkill = value!),
                         ),
                         const SizedBox(height: 24),
                         authProvider.isLoading
@@ -231,45 +242,89 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 height: 54,
                                 child: ElevatedButton(
                                   onPressed: () async {
-                                    final success = await authProvider.register(
-                                      nameController.text,
-                                      emailController.text,
-                                      passwordController.text,
-                                      teaches: selectedOfferSkill,
-                                      learns: selectedLearnSkill,
-                                    );
-                                    if (!context.mounted) return;
-                                    if (success) {
-                                      Provider.of<ProfileProvider>(
-                                        context,
-                                        listen: false,
-                                      ).setProfile(authProvider.currentUser!);
+                                    if (nameController.text.trim().isEmpty ||
+                                        emailController.text.trim().isEmpty ||
+                                        passwordController.text
+                                            .trim()
+                                            .isEmpty ||
+                                        phoneController.text.trim().isEmpty ||
+                                        teachesController.text.trim().isEmpty ||
+                                        learnsController.text.trim().isEmpty) {
                                       ScaffoldMessenger.of(
                                         context,
                                       ).showSnackBar(
                                         const SnackBar(
                                           content: Text(
-                                            "Registration Successful!",
+                                            "Please fill in all fields!",
                                           ),
+                                          backgroundColor: Colors.orange,
                                         ),
                                       );
-                                      Navigator.pushReplacement(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              const MainWrapper(),
-                                        ),
-                                      );
-                                    } else {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        const SnackBar(
-                                          content: Text(
-                                            "Registration failed. Email may already be registered or fields are empty.",
+                                      return;
+                                    }
+
+                                    try {
+                                      final success = await authProvider
+                                          .register(
+                                            nameController.text.trim(),
+                                            emailController.text.trim(),
+                                            passwordController.text.trim(),
+                                            phoneController.text.trim(),
+                                            teachesController.text.trim(),
+                                            learnsController.text.trim(),
+                                          );
+
+                                      if (!context.mounted) return;
+
+                                      if (success) {
+                                        Provider.of<ProfileProvider>(
+                                          context,
+                                          listen: false,
+                                        ).setProfile(authProvider.currentUser!);
+
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                              "Registration Successful!",
+                                            ),
+                                            backgroundColor: Colors.green,
                                           ),
-                                        ),
-                                      );
+                                        );
+
+                                        Navigator.pushReplacement(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) =>
+                                                const MainWrapper(),
+                                          ),
+                                        );
+                                      } else {
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                              "Registration failed. Please check your inputs.",
+                                            ),
+                                            backgroundColor: Colors.red,
+                                          ),
+                                        );
+                                      }
+                                    } catch (e) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              "Error: ${e.toString()}",
+                                            ),
+                                            backgroundColor: Colors.red,
+                                          ),
+                                        );
+                                      }
                                     }
                                   },
                                   style: ElevatedButton.styleFrom(

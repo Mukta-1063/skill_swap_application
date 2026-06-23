@@ -28,10 +28,10 @@ class UserModel {
       email: json['email'] ?? '',
       location: json['location'] ?? '',
       bio: json['bio'] ?? '',
-      tokens: (json['tokens'] ?? 0.0).toDouble(),
-      successfulSwaps: json['successfulSwaps'] ?? 0,
-      teachesSkill: json['teachesSkill'] ?? '',
-      learnsSkill: json['learnsSkill'] ?? '',
+      tokens: (json['wallet_balance'] ?? json['tokens'] ?? 0.0).toDouble(),
+      successfulSwaps: json['successful_swaps'] ?? json['successfulSwaps'] ?? 0,
+      teachesSkill: json['teaches_skill'] ?? json['teachesSkill'] ?? '',
+      learnsSkill: json['learns_skill'] ?? json['learnsSkill'] ?? '',
     );
   }
 
@@ -42,10 +42,10 @@ class UserModel {
       'email': email,
       'location': location,
       'bio': bio,
-      'tokens': tokens,
-      'successfulSwaps': successfulSwaps,
-      'teachesSkill': teachesSkill,
-      'learnsSkill': learnsSkill,
+      'wallet_balance': tokens,
+      'successful_swaps': successfulSwaps,
+      'teaches_skill': teachesSkill,
+      'learns_skill': learnsSkill,
     };
   }
 }
