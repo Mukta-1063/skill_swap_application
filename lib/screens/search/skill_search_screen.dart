@@ -73,7 +73,6 @@ class _SkillSearchScreenState extends State<SkillSearchScreen> {
             Expanded(
               child: Consumer<SkillProvider>(
                 builder: (context, provider, child) {
-                  // এখানে সেকেন্ড ব্র্যাকেট ব্যবহার করা হয়েছে (এরর ফিক্সড)
                   if (provider.isLoading) {
                     return const Center(child: CircularProgressIndicator());
                   }
@@ -84,7 +83,6 @@ class _SkillSearchScreenState extends State<SkillSearchScreen> {
                     return title.contains(_searchController.text.toLowerCase());
                   }).toList();
 
-                  // এখানেও সেকেন্ড ব্র্যাকেট ব্যবহার করা হয়েছে (এরর ফিক্সড)
                   if (results.isEmpty) {
                     return const Center(child: Text("No skills found."));
                   }
