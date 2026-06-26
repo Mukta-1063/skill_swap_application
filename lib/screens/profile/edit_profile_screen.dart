@@ -12,19 +12,10 @@ class EditProfileScreen extends StatefulWidget {
 class _EditProfileScreenState extends State<EditProfileScreen> {
   late TextEditingController nameController;
   late TextEditingController bioController;
+  late TextEditingController teachesSkillController;
+  late TextEditingController learnsSkillController;
 
-  String selectedOfferSkill = 'Bengali';
-  String selectedLearnSkill = 'Python';
-
-  final List<String> skillsList = [
-    'Bengali',
-    'English',
-    'Math',
-    'Video Editing',
-    'Python',
-    'Flutter',
-    'Web Development',
-  ];
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -33,14 +24,63 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       context,
       listen: false,
     ).profileData;
-    nameController = TextEditingController(text: profile?.name ?? 'Priya Nair');
-    bioController = TextEditingController(
-      text: profile?.bio.isNotEmpty == true
-          ? profile!.bio
-          : 'Yoga instructor with 8 years of experience. I love sharing mindfulness practices with my community.',
+
+    nameController = TextEditingController(text: profile?.name ?? '');
+    bioController = TextEditingController(text: profile?.bio ?? '');
+
+    teachesSkillController = TextEditingController(
+      text: profile?.teachesSkill ?? '',
     );
-    selectedOfferSkill = profile?.teachesSkill ?? 'Bengali';
-    selectedLearnSkill = profile?.learnsSkill ?? 'Python';
+    learnsSkillController = TextEditingController(
+      text: profile?.learnsSkill ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    bioController.dispose();
+    teachesSkillController.dispose();
+    learnsSkillController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleSaveChanges() async {
+    if (nameController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Name is required!")));
+      return;
+    }
+
+    setState(() => _isSaving = true);
+
+    try {
+      await Provider.of<ProfileProvider>(context, listen: false).updateProfile(
+        name: nameController.text.trim(),
+        bio: bioController.text.trim(),
+        teachesSkill: teachesSkillController.text.trim(),
+        learnsSkill: learnsSkillController.text.trim(),
+      );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Profile Updated Successfully!"),
+            backgroundColor: Color(0xFF4C8E63),
+          ),
+        );
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text("Error: $e")));
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   @override
@@ -48,264 +88,103 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFFCFAF6),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFCFAF6),
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios,
-            color: Color(0xFF222222),
-            size: 20,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        centerTitle: true,
         title: const Text(
           "Edit Profile",
-          style: TextStyle(
-            color: Color(0xFF222222),
-            fontWeight: FontWeight.bold,
-            fontSize: 22,
-            fontFamily: 'Times New Roman',
-          ),
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.black),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          children: [
+            _buildField(
+              "Full Name",
+              nameController,
+              Icons.person_outline,
+              "Enter name",
+            ),
+            const SizedBox(height: 16),
+            _buildField(
+              "Bio",
+              bioController,
+              Icons.info_outline,
+              "Tell us about yourself",
+              maxLines: 3,
+            ),
+            const SizedBox(height: 16),
+            _buildField(
+              "Skills to Teach",
+              teachesSkillController,
+              Icons.school_outlined,
+              "Flutter, UI Design, etc.",
+            ),
+            const SizedBox(height: 16),
+            _buildField(
+              "Skills to Learn",
+              learnsSkillController,
+              Icons.search_outlined,
+              "Python, Guitar, etc.",
+            ),
+            const SizedBox(height: 32),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                onPressed: _isSaving ? null : _handleSaveChanges,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF4C8E63),
+                  shape: const StadiumBorder(),
+                ),
+                child: _isSaving
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text(
+                        "Save Changes",
+                        style: TextStyle(color: Colors.white),
+                      ),
+              ),
+            ),
+          ],
         ),
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Center(
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Stack(
-                    children: [
-                      Container(
-                        width: 110,
-                        height: 110,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF7CB686),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Center(
-                          child: Text(
-                            "P",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 50,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: 'Times New Roman',
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF4C8E63),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.camera_alt_outlined,
-                            color: Colors.white,
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 32),
-                  Container(
-                    padding: const EdgeInsets.all(24.0),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: const Color(0xFFEFEFEF)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          "Full Name",
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontFamily: 'Times New Roman',
-                            color: Colors.grey,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        TextField(
-                          controller: nameController,
-                          decoration: InputDecoration(
-                            hintText: "Enter your full name",
-                            prefixIcon: const Icon(
-                              Icons.person_outline,
-                              color: Colors.grey,
-                            ),
-                            filled: true,
-                            fillColor: const Color(0xFFF7F5F0),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide.none,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          "Bio",
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontFamily: 'Times New Roman',
-                            color: Colors.grey,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        TextField(
-                          controller: bioController,
-                          maxLines: 3,
-                          decoration: InputDecoration(
-                            hintText: "Tell us about yourself",
-                            prefixIcon: const Padding(
-                              padding: EdgeInsets.only(bottom: 40.0),
-                              child: Icon(
-                                Icons.info_outline,
-                                color: Colors.grey,
-                              ),
-                            ),
-                            filled: true,
-                            fillColor: const Color(0xFFF7F5F0),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide.none,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          "What can you teach?",
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontFamily: 'Times New Roman',
-                            color: Colors.grey,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        DropdownButtonFormField<String>(
-                          initialValue: selectedOfferSkill,
-                          decoration: InputDecoration(
-                            prefixIcon: const Icon(
-                              Icons.school_outlined,
-                              color: Colors.grey,
-                            ),
-                            filled: true,
-                            fillColor: const Color(0xFFF7F5F0),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide.none,
-                            ),
-                          ),
-                          items: skillsList
-                              .map(
-                                (skill) => DropdownMenuItem(
-                                  value: skill,
-                                  child: Text(skill),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) =>
-                              setState(() => selectedOfferSkill = value!),
-                        ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          "What do you want to learn?",
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontFamily: 'Times New Roman',
-                            color: Colors.grey,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        DropdownButtonFormField<String>(
-                          initialValue: selectedLearnSkill,
-                          decoration: InputDecoration(
-                            prefixIcon: const Icon(
-                              Icons.search_outlined,
-                              color: Colors.grey,
-                            ),
-                            filled: true,
-                            fillColor: const Color(0xFFF7F5F0),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide.none,
-                            ),
-                          ),
-                          items: skillsList
-                              .map(
-                                (skill) => DropdownMenuItem(
-                                  value: skill,
-                                  child: Text(skill),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) => setState(
-                            () => value == null
-                                ? null
-                                : selectedLearnSkill = value,
-                          ),
-                        ),
-                        const SizedBox(height: 32),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 54,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              Provider.of<ProfileProvider>(
-                                context,
-                                listen: false,
-                              ).updateProfile(
-                                name: nameController.text,
-                                bio: bioController.text,
-                                teachesSkill: selectedOfferSkill,
-                                learnsSkill: selectedLearnSkill,
-                              );
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    "Profile Updated Successfully!",
-                                  ),
-                                ),
-                              );
-                              Navigator.pop(context);
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF4C8E63),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(30),
-                              ),
-                            ),
-                            child: const Text(
-                              "Save Changes",
-                              style: TextStyle(
-                                fontFamily: 'Times New Roman',
-                                fontSize: 18,
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                ],
-              ),
+    );
+  }
+
+  Widget _buildField(
+    String label,
+    TextEditingController controller,
+    IconData icon,
+    String hint, {
+    int maxLines = 1,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Colors.grey,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: controller,
+          maxLines: maxLines,
+          decoration: InputDecoration(
+            hintText: hint,
+            prefixIcon: Icon(icon),
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

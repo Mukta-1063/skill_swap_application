@@ -1,45 +1,29 @@
 import 'package:flutter/material.dart';
-import 'package:skill_swap_project/models/skill_model.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-class SkillProvider with ChangeNotifier {
-  final List<SkillModel> _skillsList = [
-    SkillModel(
-      id: "sk_1",
-      ownerName: "Rahat Karim",
-      distance: "0.5 km away",
-      teaches: "Python Development",
-      learns: "UI/UX Design",
-      category: "Technology",
-    ),
-    SkillModel(
-      id: "sk_2",
-      ownerName: "Anika Rahman",
-      distance: "1.2 km away",
-      teaches: "Photography & Editing",
-      learns: "Spoken English",
-      category: "Languages",
-    ),
-    SkillModel(
-      id: "sk_3",
-      ownerName: "Tanvir Ahmed",
-      distance: "2.0 km away",
-      teaches: "Cooking Basics",
-      learns: "Guitar Lessons",
-      category: "Cooking",
-    ),
-  ];
+class SkillProvider extends ChangeNotifier {
+  final _supabase = Supabase.instance.client;
+  List<Map<String, dynamic>> _allSkills = [];
+  bool _isLoading = false;
 
-  List<SkillModel> get allSkills => _skillsList;
+  List<Map<String, dynamic>> get allSkills => _allSkills;
+  bool get isLoading => _isLoading;
 
-  void addNewSkillOffer(SkillModel skill) {
-    _skillsList.insert(0, skill);
-    notifyListeners();
+  SkillProvider() {
+    fetchSkills();
   }
 
-  List<SkillModel> getSkillsByCategory(String category) {
-    if (category == "All") {
-      return _skillsList;
+  Future<void> fetchSkills() async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final data = await _supabase.from('skills').select('*');
+      _allSkills = List<Map<String, dynamic>>.from(data);
+    } catch (e) {
+      debugPrint("Error: $e");
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-    return _skillsList.where((skill) => skill.category == category).toList();
   }
 }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/skill_provider.dart';
 
 class SkillSearchScreen extends StatefulWidget {
   const SkillSearchScreen({super.key});
@@ -18,6 +20,12 @@ class _SkillSearchScreenState extends State<SkillSearchScreen> {
     'Fitness',
   ];
   String selectedCategory = 'All';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +48,6 @@ class _SkillSearchScreenState extends State<SkillSearchScreen> {
             color: Color(0xFF222222),
             fontWeight: FontWeight.bold,
             fontSize: 22,
-            fontFamily: 'Times New Roman',
           ),
         ),
       ),
@@ -48,15 +55,11 @@ class _SkillSearchScreenState extends State<SkillSearchScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16.0),
         child: Column(
           children: [
-            const SizedBox(height: 12),
             TextField(
               controller: _searchController,
+              onChanged: (value) => setState(() {}),
               decoration: InputDecoration(
-                hintText: "Search for skills (e.g., Python, Yoga)",
-                hintStyle: const TextStyle(
-                  fontFamily: 'Times New Roman',
-                  color: Colors.grey,
-                ),
+                hintText: "Search for skills...",
                 prefixIcon: const Icon(Icons.search, color: Color(0xFF4C8E63)),
                 filled: true,
                 fillColor: const Color(0xFFF7F5F0),
@@ -67,56 +70,37 @@ class _SkillSearchScreenState extends State<SkillSearchScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              height: 38,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: categories.length,
-                itemBuilder: (context, index) {
-                  bool isSelected = selectedCategory == categories[index];
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        selectedCategory = categories[index];
-                      });
-                    },
-                    child: Container(
-                      margin: const EdgeInsets.only(right: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? const Color(0xFF4C8E63)
-                            : const Color(0xFFE8F5E9),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Center(
-                        child: Text(
-                          categories[index],
-                          style: TextStyle(
-                            color: isSelected
-                                ? Colors.white
-                                : const Color(0xFF4C8E63),
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'Times New Roman',
-                          ),
+            Expanded(
+              child: Consumer<SkillProvider>(
+                builder: (context, provider, child) {
+                  // এখানে সেকেন্ড ব্র্যাকেট ব্যবহার করা হয়েছে (এরর ফিক্সড)
+                  if (provider.isLoading) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  final results = provider.allSkills.where((skill) {
+                    final title =
+                        skill['title']?.toString().toLowerCase() ?? '';
+                    return title.contains(_searchController.text.toLowerCase());
+                  }).toList();
+
+                  // এখানেও সেকেন্ড ব্র্যাকেট ব্যবহার করা হয়েছে (এরর ফিক্সড)
+                  if (results.isEmpty) {
+                    return const Center(child: Text("No skills found."));
+                  }
+
+                  return ListView.builder(
+                    itemCount: results.length,
+                    itemBuilder: (context, index) {
+                      return ListTile(
+                        title: Text(results[index]['title']),
+                        subtitle: Text(
+                          results[index]['description'] ?? 'No description',
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   );
                 },
-              ),
-            ),
-            const SizedBox(height: 20),
-            Expanded(
-              child: Center(
-                child: Text(
-                  "Type to explore skills around you",
-                  style: TextStyle(
-                    color: Colors.grey.shade500,
-                    fontSize: 16,
-                    fontFamily: 'Times New Roman',
-                  ),
-                ),
               ),
             ),
           ],
