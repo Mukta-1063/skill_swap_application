@@ -80,4 +80,31 @@ class SupabaseService {
       return false;
     }
   }
+
+  Future<bool> uploadAndAddCredential({
+    required String title,
+    required dynamic file,
+    required String filePath,
+  }) async {
+    try {
+      final user = _client.auth.currentUser;
+      if (user == null) return false;
+
+      await _client.storage.from('credentials').upload(filePath, file);
+
+      final String fileUrl = _client.storage
+          .from('credentials')
+          .getPublicUrl(filePath);
+
+      await _client.from('credentials').insert({
+        'user_id': user.id,
+        'title': title,
+        'file_url': fileUrl,
+      });
+
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
 }

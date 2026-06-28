@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:skill_swap_project/screens/auth/login_screen.dart'; // আপনার লগইন পেজের ইমপোর্ট
+import 'package:skill_swap_project/screens/auth/login_screen.dart';
 
 class GetStartedScreen extends StatelessWidget {
   const GetStartedScreen({super.key});
@@ -7,14 +7,14 @@ class GetStartedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFCFAF6), // আপনার অলিভ থিমের সাথে ম্যাচিং
+      backgroundColor: const Color(0xFFFCFAF6), 
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 30),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Spacer(),
-            // অ্যাপের লোগো বা ইলস্ট্রেশন
+    
             const Icon(
               Icons.handshake_outlined,
               size: 100,
