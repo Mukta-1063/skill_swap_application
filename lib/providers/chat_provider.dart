@@ -26,19 +26,28 @@ class ChatProvider with ChangeNotifier {
     ),
   ];
 
-  final Map<String, List<String>> _conversations = {
+  final Map<String, List<Map<String, dynamic>>> _conversations = {
     'ch_1': [
-      "Hi there! I saw you want to learn Python.",
-      "Yes! And I can teach you Web Development in exchange.",
-      "That sounds perfect! Are you free for a session tomorrow?",
+      {'text': 'Hi there! I saw you want to learn Python.', 'isMe': false},
+      {
+        'text': 'Yes! And I can teach you Web Development in exchange.',
+        'isMe': true,
+      },
+      {
+        'text': 'That sounds perfect! Are you free for a session tomorrow?',
+        'isMe': false,
+      },
     ],
     'ch_2': [
-      "Thank you for the photography tips!",
-      "You’re welcome — happy to help.",
+      {'text': 'Thank you for the photography tips!', 'isMe': false},
+      {'text': 'You’re welcome — happy to help.', 'isMe': true},
     ],
     'ch_3': [
-      "Hey, are you free for the Python swap tomorrow?",
-      "Yes, I’m available in the afternoon.",
+      {
+        'text': 'Hey, are you free for the Python swap tomorrow?',
+        'isMe': false,
+      },
+      {'text': 'Yes, I’m available in the afternoon.', 'isMe': true},
     ],
   };
 
@@ -52,7 +61,7 @@ class ChatProvider with ChangeNotifier {
     );
   }
 
-  List<String> getMessages(String chatId) {
+  List<Map<String, dynamic>> getMessages(String chatId) {
     return _conversations[chatId] ?? [];
   }
 
@@ -62,7 +71,10 @@ class ChatProvider with ChangeNotifier {
     final chat = getChat(chatId);
     if (chat == null) return;
 
-    _conversations.putIfAbsent(chatId, () => []).add(message.trim());
+    _conversations.putIfAbsent(chatId, () => []).add({
+      'text': message.trim(),
+      'isMe': true,
+    });
     updateLastMessage(chatId, message.trim());
     notifyListeners();
   }

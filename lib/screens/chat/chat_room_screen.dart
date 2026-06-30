@@ -72,16 +72,27 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       body: Column(
         children: [
           Expanded(
-            child: ListView.builder(
-              reverse: false,
-              padding: const EdgeInsets.all(16),
-              itemCount: messages.length,
-              itemBuilder: (context, index) {
-                final message = messages[index];
-                final isMe = index % 2 == 1;
-                return _buildMessageBubble(message, isMe);
-              },
-            ),
+            child: messages.isEmpty
+                ? const Center(
+                    child: Text(
+                      'No messages yet. Start the conversation!',
+                      style: TextStyle(
+                        fontFamily: 'Times New Roman',
+                        color: Colors.grey,
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    reverse: false,
+                    padding: const EdgeInsets.all(16),
+                    itemCount: messages.length,
+                    itemBuilder: (context, index) {
+                      final message = messages[index];
+                      final text = message['text']?.toString() ?? '';
+                      final isMe = message['isMe'] == true;
+                      return _buildMessageBubble(text, isMe);
+                    },
+                  ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

@@ -26,24 +26,82 @@ class ChatListScreen extends StatelessWidget {
           ),
         ),
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0),
-        child: ListView.builder(
-          itemCount: chatProvider.chats.length + 1,
-          itemBuilder: (context, index) {
-            if (index == 0) return const SizedBox(height: 12);
-            final chat = chatProvider.chats[index - 1];
-            return _buildChatTile(
-              context,
-              chat.id,
-              chat.senderName,
-              chat.lastMessage,
-              chat.time,
-              chat.senderName[0],
-              chat.unreadCount > 0,
-            );
-          },
-        ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFEFEFEF)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.chat_bubble_outline,
+                    color: Color(0xFF4C8E63),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Swap conversations',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'Times New Roman',
+                          ),
+                        ),
+                        Text(
+                          '${chatProvider.chats.length} active chats',
+                          style: const TextStyle(
+                            color: Colors.grey,
+                            fontFamily: 'Times New Roman',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: chatProvider.chats.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'Accepted swap requests will appear here.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Times New Roman',
+                          color: Colors.grey,
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: chatProvider.chats.length + 1,
+                      itemBuilder: (context, index) {
+                        if (index == 0) return const SizedBox(height: 4);
+                        final chat = chatProvider.chats[index - 1];
+                        return _buildChatTile(
+                          context,
+                          chat.id,
+                          chat.senderName,
+                          chat.lastMessage,
+                          chat.time,
+                          chat.senderName[0],
+                          chat.unreadCount > 0,
+                        );
+                      },
+                    ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -4,49 +4,130 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class DiscoverProvider extends ChangeNotifier {
   final _supabase = Supabase.instance.client;
   bool _isLoading = false;
-  List<Map<String, dynamic>> _skills = [];
+  List<Map<String, dynamic>> _allSkills = [];
+  List<Map<String, dynamic>> _filteredSkills = [];
+  String _selectedCategory = 'All';
+  String _searchQuery = '';
+
+  final List<String> categories = [
+    'All',
+    'Development',
+    'Design',
+    'Marketing',
+    'Language',
+    'Music',
+  ];
 
   bool get isLoading => _isLoading;
-  List<Map<String, dynamic>> get skills => _skills;
+  List<Map<String, dynamic>> get skills => _filteredSkills;
+  String get selectedCategory => _selectedCategory;
+  String get searchQuery => _searchQuery;
 
   Future<void> fetchDiscoverSkills() async {
     _isLoading = true;
     notifyListeners();
-
     try {
       final response = await _supabase
           .from('skills')
-          .select('*, users:user_id(*)');
-
-      _skills = List<Map<String, dynamic>>.from(response);
+          .select('*, users:user_id(*)')
+          .order('created_at', ascending: false);
+      _allSkills = List<Map<String, dynamic>>.from(response);
+      _filterByCategory(_selectedCategory);
     } catch (e) {
-      debugPrint("Error fetching discover skills: $e");
+      debugPrint("Error: $e");
     } finally {
       _isLoading = false;
       notifyListeners();
     }
   }
 
-  Future<bool> sendSwapRequestFromDiscover(
-    String receiverId,
-    String skillName, {
-    String? senderId,
+  void setCategory(String category) {
+    _selectedCategory = category;
+    _filterByCategory(category);
+    notifyListeners();
+  }
+
+  void setSearchQuery(String query) {
+    _searchQuery = query.trim();
+    _filterByCategory(_selectedCategory);
+    notifyListeners();
+  }
+
+  void _filterByCategory(String category) {
+    final query = _searchQuery.toLowerCase();
+
+    if (category == 'All') {
+      _filteredSkills = _allSkills.where((s) {
+        final skillName = (s['skill_name'] ?? '').toString().toLowerCase();
+        final userName = (s['users']?['name'] ?? '').toString().toLowerCase();
+        return query.isEmpty ||
+            skillName.contains(query) ||
+            userName.contains(query);
+      }).toList();
+    } else {
+      _filteredSkills = _allSkills.where((s) {
+        final matchesCategory = s['category'] == category;
+        final skillName = (s['skill_name'] ?? '').toString().toLowerCase();
+        final userName = (s['users']?['name'] ?? '').toString().toLowerCase();
+        final matchesQuery =
+            query.isEmpty ||
+            skillName.contains(query) ||
+            userName.contains(query);
+        return matchesCategory && matchesQuery;
+      }).toList();
+    }
+  }
+
+  Future<bool> createSkillPost({
+    required String skillName,
+    required String category,
+    required String description,
+    required String postType,
   }) async {
-    final userId = senderId ?? _supabase.auth.currentUser?.id;
-    if (userId == null) return false;
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null || skillName.trim().isEmpty) return false;
 
     try {
+      final userData = await _supabase
+          .from('users')
+          .select('location')
+          .eq('id', userId)
+          .maybeSingle();
+
+      await _supabase.from('skills').insert({
+        'user_id': userId,
+        'skill_name': skillName.trim(),
+        'category': category.isNotEmpty ? category : 'General',
+        'description': description.trim(),
+        'location': userData?['location'] ?? 'Dhaka',
+        'post_type': postType.isNotEmpty ? postType : 'Swap',
+        'created_at': DateTime.now().toIso8601String(),
+      });
+
+      await fetchDiscoverSkills();
+      return true;
+    } catch (e) {
+      debugPrint('Create skill post error: $e');
+      return false;
+    }
+  }
+
+  Future<bool> sendSwapRequestFromDiscover(
+    String receiverId,
+    String skillId, {
+    required String senderId,
+  }) async {
+    try {
       await _supabase.from('swaps').insert({
-        'sender_id': userId,
+        'sender_id': senderId,
         'receiver_id': receiverId,
-        'skill_name': skillName,
+        'skill_id': skillId,
         'status': 'Pending',
         'request_type': 'Swap',
         'created_at': DateTime.now().toIso8601String(),
       });
       return true;
     } catch (e) {
-      debugPrint("Error sending swap request: $e");
       return false;
     }
   }
@@ -54,14 +135,11 @@ class DiscoverProvider extends ChangeNotifier {
   Future<bool> sendHelpRequestFromDiscover(
     String receiverId,
     String skillName, {
-    String? senderId,
+    required String senderId,
   }) async {
-    final userId = senderId ?? _supabase.auth.currentUser?.id;
-    if (userId == null) return false;
-
     try {
       await _supabase.from('swaps').insert({
-        'sender_id': userId,
+        'sender_id': senderId,
         'receiver_id': receiverId,
         'skill_name': skillName,
         'status': 'Pending',
@@ -70,7 +148,26 @@ class DiscoverProvider extends ChangeNotifier {
       });
       return true;
     } catch (e) {
-      debugPrint("Error sending help request: $e");
+      return false;
+    }
+  }
+
+  Future<bool> sendRequest(
+    String receiverId,
+    String skillName,
+    String type,
+  ) async {
+    try {
+      await _supabase.from('swaps').insert({
+        'sender_id': _supabase.auth.currentUser?.id,
+        'receiver_id': receiverId,
+        'skill_name': skillName,
+        'status': 'Pending',
+        'request_type': type,
+        'created_at': DateTime.now().toIso8601String(),
+      });
+      return true;
+    } catch (e) {
       return false;
     }
   }

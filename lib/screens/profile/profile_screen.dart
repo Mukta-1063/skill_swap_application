@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../auth/get_started_screen.dart';
 import 'edit_profile_screen.dart';
+import 'location_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -15,11 +17,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _notificationsEnabled = true;
   bool _isPrivateAccount = false;
   String _selectedTheme = "System";
-  bool _availableForSwaps = true;
 
   final User? currentUser = Supabase.instance.client.auth.currentUser;
   final ImagePicker _picker = ImagePicker();
-
   Future<Map<String, dynamic>?> _fetchUserProfile() async {
     if (currentUser == null) return null;
     try {
@@ -27,7 +27,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           .from('users')
           .select()
           .eq('id', currentUser!.id)
-          .single();
+          .maybeSingle();
       return data;
     } catch (e) {
       debugPrint("Error fetching profile: $e");
@@ -279,8 +279,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           final String location = userData?['location'] ?? 'Dhaka';
           final int walletBalance = userData?['wallet_balance'] ?? 0;
+          final int monthlyTokensUsed = userData?['monthly_tokens_used'] ?? 0;
+          final int monthlyTokenLimit = userData?['monthly_token_limit'] ?? 100;
+          final bool isPrivateAccount = userData?['is_private'] ?? false;
           final String bio =
               userData?['bio'] ?? 'Hey there! I am ready to swap skills.';
+          _searchRadius = (userData?['search_radius'] ?? 20.0).toDouble();
+          _isPrivateAccount = isPrivateAccount;
 
           final String? avatarUrl =
               userData?['avatar_url'] ?? authUser?.userMetadata?['avatar_url'];
@@ -378,8 +383,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 24),
 
                     InkWell(
-                      onTap: () =>
-                          _showWalletBottomSheet(context, walletBalance),
+                      onTap: () => _showWalletBottomSheet(
+                        context,
+                        walletBalance,
+                        monthlyTokensUsed,
+                        monthlyTokenLimit,
+                      ),
                       borderRadius: BorderRadius.circular(24),
                       child: Container(
                         padding: const EdgeInsets.all(16),
@@ -404,7 +413,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      "$walletBalance.00 Tokens",
+                                      "$walletBalance Tokens",
                                       style: const TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,
@@ -438,50 +447,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: Colors.grey.shade200),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  "Available for Swaps",
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    fontFamily: 'Times New Roman',
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  "Your offers are visible to neighbors",
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade600,
-                                    fontFamily: 'Times New Roman',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Switch(
-                            value: _availableForSwaps,
-                            activeThumbColor: Colors.white,
-                            activeTrackColor: const Color(0xFF4C8E63),
-                            onChanged: (value) =>
-                                setState(() => _availableForSwaps = value),
-                          ),
-                        ],
-                      ),
-                    ),
                     const SizedBox(height: 24),
 
                     Row(
@@ -604,19 +569,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Icons.location_on_outlined,
                       "Location",
                       trailingText: location,
-                    ),
-                    _buildListTile(
-                      Icons.verified_user_outlined,
-                      "Verification",
-                      trailingText: "Verified",
-                      trailingColor: const Color(0xFF4C8E63),
+                      onTap: () async {
+                        final result = await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const LocationScreen(),
+                          ),
+                        );
+                        if (result != null && mounted) {
+                          setState(() {});
+                        }
+                      },
                     ),
                     _buildListTile(
                       Icons.account_balance_wallet_outlined,
                       "Wallet",
                       trailingText: "Manage tokens",
-                      onTap: () =>
-                          _showWalletBottomSheet(context, walletBalance),
+                      onTap: () => _showWalletBottomSheet(
+                        context,
+                        walletBalance,
+                        monthlyTokensUsed,
+                        monthlyTokenLimit,
+                      ),
+                    ),
+                    _buildListTile(
+                      Icons.logout,
+                      "Logout",
+                      trailingText: "Sign out",
+                      onTap: _handleLogout,
                     ),
                     const SizedBox(height: 16),
 
@@ -639,9 +619,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Icons.lock_outline,
                       "Privacy",
                       trailingText: _isPrivateAccount ? "Private" : "Public",
-                      onTap: () => setState(
-                        () => _isPrivateAccount = !_isPrivateAccount,
-                      ),
+                      onTap: () => _showPrivacyDialog(),
                     ),
                     _buildListTile(
                       Icons.dark_mode_outlined,
@@ -656,12 +634,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           );
         },
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _showCreateSwapBottomSheet(context),
-        backgroundColor: const Color(0xFF4C8E63),
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add, color: Colors.white, size: 30),
       ),
     );
   }
@@ -732,6 +704,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     VoidCallback? onTap,
   }) {
     return ListTile(
+      tileColor: Colors.white,
       contentPadding: EdgeInsets.zero,
       leading: Icon(leadIcon, color: const Color(0xFF333333), size: 24),
       title: Text(
@@ -763,64 +736,195 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _showWalletBottomSheet(BuildContext context, int balance) {
+  void _showWalletBottomSheet(
+    BuildContext context,
+    int balance,
+    int monthlyUsed,
+    int monthlyLimit,
+  ) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (context) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            int currentBalance = balance;
+            int currentMonthlyUsed = monthlyUsed;
+            const int lessonCost = 10;
+
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    "My Skill Wallet 🪙",
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Times New Roman',
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF4F9F5),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text(
+                          "Available Balance",
+                          style: TextStyle(fontSize: 14, color: Colors.grey),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          "$currentBalance Tokens",
+                          style: const TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF4C8E63),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          "Monthly limit: $monthlyLimit • Used: $currentMonthlyUsed",
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                            fontFamily: 'Times New Roman',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            await Supabase.instance.client
+                                .from('users')
+                                .update({'wallet_balance': currentBalance + 50})
+                                .eq('id', currentUser!.id);
+                            setModalState(() => currentBalance += 50);
+                            if (mounted) setState(() {});
+                          },
+                          child: const Text('Add 50 Tokens'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () async {
+                            if (currentBalance >= lessonCost &&
+                                currentMonthlyUsed < monthlyLimit) {
+                              await Supabase.instance.client
+                                  .from('users')
+                                  .update({
+                                    'wallet_balance':
+                                        currentBalance - lessonCost,
+                                    'monthly_tokens_used':
+                                        currentMonthlyUsed + lessonCost,
+                                  })
+                                  .eq('id', currentUser!.id);
+                              setModalState(() {
+                                currentBalance -= lessonCost;
+                                currentMonthlyUsed += lessonCost;
+                              });
+                              if (mounted) setState(() {});
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF4C8E63),
+                          ),
+                          child: const Text('Book Lesson (10)'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _handleLogout() async {
+    try {
+      await Supabase.instance.client.auth.signOut();
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const GetStartedScreen()),
+        (route) => false,
+      );
+    } catch (e) {
+      if (mounted) {
+        _showSnackBar('Logout failed: $e');
+      }
+    }
+  }
+
+  void _showPrivacyDialog() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        final navigator = Navigator.of(context);
+
+        return AlertDialog(
+          title: const Text(
+            "Privacy Settings",
+            style: TextStyle(
+              fontFamily: 'Times New Roman',
+              fontWeight: FontWeight.bold,
+            ),
           ),
-          padding: const EdgeInsets.all(24),
-          child: Column(
+          content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text("Private Account"),
+                value: _isPrivateAccount,
+                onChanged: (value) async {
+                  await Supabase.instance.client
+                      .from('users')
+                      .update({'is_private': value})
+                      .eq('id', currentUser!.id);
+                  if (mounted) {
+                    setState(() => _isPrivateAccount = value);
+                    navigator.pop();
+                  }
+                },
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 8),
               const Text(
-                "My Skill Wallet 🪙",
+                "Only approved people can see your profile and request swaps.",
                 style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
                   fontFamily: 'Times New Roman',
+                  color: Colors.grey,
                 ),
               ),
-              const SizedBox(height: 24),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF4F9F5),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  children: [
-                    const Text(
-                      "Available Balance",
-                      style: TextStyle(fontSize: 14, color: Colors.grey),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      "$balance Tokens",
-                      style: const TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF4C8E63),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
             ],
           ),
         );
@@ -832,6 +936,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showDialog(
       context: context,
       builder: (context) {
+        final navigator = Navigator.of(context);
+
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
@@ -857,11 +963,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       setState(() => _searchRadius = value);
                     },
                   ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    "Your current location is shown from your saved profile place.",
+                    style: TextStyle(
+                      fontFamily: 'Times New Roman',
+                      color: Colors.grey,
+                    ),
+                  ),
                 ],
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () async {
+                    await Supabase.instance.client
+                        .from('users')
+                        .update({'search_radius': _searchRadius})
+                        .eq('id', currentUser!.id);
+                    if (mounted) {
+                      navigator.pop();
+                    }
+                  },
                   child: const Text(
                     "Done",
                     style: TextStyle(
@@ -927,101 +1049,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               );
             }).toList(),
-          ),
-        );
-      },
-    );
-  }
-
-  void _showCreateSwapBottomSheet(BuildContext context) {
-    final titleController = TextEditingController();
-    final messenger = ScaffoldMessenger.of(context);
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-            ),
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  "Create New Swap Request 🚀",
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Times New Roman',
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: titleController,
-                  decoration: const InputDecoration(
-                    labelText: "Skill Name (e.g.,Write this name)",
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4C8E63),
-                    ),
-                    onPressed: () async {
-                      if (titleController.text.trim().isNotEmpty &&
-                          currentUser != null) {
-                        try {
-                          await Supabase.instance.client.from('swaps').insert({
-                            'sender_id': currentUser!.id,
-                            'receiver_id': null,
-                            'skill_id': DateTime.now().millisecondsSinceEpoch
-                                .toString(),
-                            'skill_name': titleController.text.trim(),
-                            'status': 'Pending',
-                          });
-
-                          if (!context.mounted) return;
-                          Navigator.pop(context);
-                          setState(() {});
-                          messenger.showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                "Successfully posted to Discover!",
-                                style: TextStyle(fontFamily: 'Times New Roman'),
-                              ),
-                            ),
-                          );
-                        } catch (e) {
-                          messenger.showSnackBar(
-                            SnackBar(content: Text("Failed to post: $e")),
-                          );
-                        }
-                      }
-                    },
-                    child: const Text(
-                      "Post to Discover",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         );
       },

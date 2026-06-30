@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:skill_swap_project/screens/home/home_screen.dart';
 import 'package:skill_swap_project/screens/chat/chat_list_screen.dart';
+import 'package:skill_swap_project/screens/discover_screen.dart';
 import 'package:skill_swap_project/screens/profile/profile_screen.dart';
 import 'package:skill_swap_project/screens/swap/swaps_screen.dart';
 
@@ -15,7 +15,7 @@ class _MainWrapperState extends State<MainWrapper> {
   int _selectedIndex = 0;
 
   final List<Widget> _screens = [
-    const HomeScreen(),
+    const DiscoverScreen(),
     const SwapsScreen(),
     const ChatListScreen(),
     const ProfileScreen(),

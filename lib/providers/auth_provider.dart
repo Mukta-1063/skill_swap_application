@@ -161,6 +161,8 @@ class AuthProvider extends ChangeNotifier {
           'location': currentDistrict,
           'bio': '',
           'wallet_balance': 100.0,
+          'monthly_token_limit': 100,
+          'monthly_tokens_used': 0,
           'successful_swaps': 0,
           'teaches_skill': teaches.trim(),
           'learns_skill': learns.trim(),

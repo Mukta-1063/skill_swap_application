@@ -23,7 +23,7 @@ class _SwapsScreenState extends State<SwapsScreen> {
     final swapProvider = Provider.of<SwapProvider>(context);
 
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         backgroundColor: const Color(0xFFFCFAF6),
         appBar: AppBar(
@@ -44,6 +44,7 @@ class _SwapsScreenState extends State<SwapsScreen> {
             tabs: [
               Tab(text: 'Active (Accepted)'),
               Tab(text: 'Pending'),
+              Tab(text: 'Completed'),
             ],
           ),
         ),
@@ -51,12 +52,97 @@ class _SwapsScreenState extends State<SwapsScreen> {
             ? const Center(
                 child: CircularProgressIndicator(color: Color(0xFF4C8E63)),
               )
-            : TabBarView(
+            : Column(
                 children: [
-                  _buildActiveList(swapProvider.acceptedSwaps),
-                  _buildPendingList(swapProvider.pendingSwaps, swapProvider),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFEFEFEF)),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _buildSummaryTile(
+                              'Pending',
+                              swapProvider.pendingSwaps.length,
+                              Icons.pending_actions,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildSummaryTile(
+                              'Accepted',
+                              swapProvider.acceptedSwaps.length,
+                              Icons.check_circle,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildSummaryTile(
+                              'Completed',
+                              swapProvider.completedSwaps.length,
+                              Icons.done_all,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        _buildActiveList(swapProvider.acceptedSwaps),
+                        _buildPendingList(
+                          swapProvider.pendingSwaps,
+                          swapProvider,
+                        ),
+                        _buildCompletedList(swapProvider.completedSwaps),
+                      ],
+                    ),
+                  ),
                 ],
               ),
+      ),
+    );
+  }
+
+  Widget _buildSummaryTile(String title, int count, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F9F5),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: const Color(0xFF4C8E63), size: 20),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontFamily: 'Times New Roman',
+                  color: Colors.grey,
+                  fontSize: 12,
+                ),
+              ),
+              Text(
+                '$count',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Times New Roman',
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -72,17 +158,30 @@ class _SwapsScreenState extends State<SwapsScreen> {
     }
 
     return ListView.builder(
+      padding: const EdgeInsets.all(16),
       itemCount: swaps.length,
       itemBuilder: (context, index) {
         final swap = swaps[index];
         final senderData = swap['sender'];
         final String name = senderData?['name'] ?? 'Unknown';
+        final String skill = swap['skill_name'] ?? 'Not Specified';
 
-        return Card(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          color: Colors.white,
-          elevation: 1,
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFEFEFEF)),
+          ),
           child: ListTile(
+            contentPadding: const EdgeInsets.all(16),
+            leading: CircleAvatar(
+              backgroundColor: const Color(0xFF4C8E63),
+              child: Text(
+                name.isNotEmpty ? name[0] : 'U',
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
             title: Text(
               name,
               style: const TextStyle(
@@ -91,16 +190,68 @@ class _SwapsScreenState extends State<SwapsScreen> {
               ),
             ),
             subtitle: Text(
-              'Skill: ${swap['skill_name'] ?? 'Not Specified'}',
+              'Accepted swap for $skill',
               style: const TextStyle(fontFamily: 'Times New Roman'),
             ),
-            trailing: const Icon(Icons.chat, color: Color(0xFF4C8E63)),
-            onTap: () {
-              _openChatScreen(swap);
-            },
+            trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+            onTap: () => _showDetailsDialog(swap),
             onLongPress: () {
               _showDetailsDialog(swap);
             },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCompletedList(List<Map<String, dynamic>> swaps) {
+    if (swaps.isEmpty) {
+      return const Center(
+        child: Text(
+          'No completed swaps yet',
+          style: TextStyle(fontFamily: 'Times New Roman'),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: swaps.length,
+      itemBuilder: (context, index) {
+        final swap = swaps[index];
+        final senderData = swap['sender'];
+        final String name = senderData?['name'] ?? 'Unknown';
+        final String skill = swap['skill_name'] ?? 'Not Specified';
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFEFEFEF)),
+          ),
+          child: ListTile(
+            contentPadding: const EdgeInsets.all(16),
+            leading: CircleAvatar(
+              backgroundColor: const Color(0xFF4C8E63),
+              child: Text(
+                name.isNotEmpty ? name[0] : 'U',
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
+            title: Text(
+              name,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Times New Roman',
+              ),
+            ),
+            subtitle: Text(
+              'Completed: $skill',
+              style: const TextStyle(fontFamily: 'Times New Roman'),
+            ),
+            trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+            onTap: () => _showDetailsDialog(swap),
           ),
         );
       },
@@ -127,12 +278,25 @@ class _SwapsScreenState extends State<SwapsScreen> {
         final senderData = swap['sender'];
         final String name = senderData?['name'] ?? 'Unknown';
         final String swapId = swap['id']?.toString() ?? '';
+        final String skill = swap['skill_name'] ?? 'Not Specified';
 
-        return Card(
+        return Container(
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          color: Colors.white,
-          elevation: 1,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFEFEFEF)),
+          ),
           child: ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            leading: CircleAvatar(
+              backgroundColor: const Color(0xFF4C8E63),
+              child: Text(
+                name.isNotEmpty ? name[0] : 'U',
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
             title: Text(
               name,
               style: const TextStyle(
@@ -140,55 +304,62 @@ class _SwapsScreenState extends State<SwapsScreen> {
                 fontFamily: 'Times New Roman',
               ),
             ),
-            subtitle: const Text(
-              'Status: Pending',
-              style: TextStyle(fontFamily: 'Times New Roman'),
+            subtitle: Text(
+              'Pending request for $skill • Decide to accept or reject',
+              style: const TextStyle(fontFamily: 'Times New Roman'),
             ),
             children: [
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => _showDetailsDialog(swap),
-                      child: const Text(
-                        'Details',
-                        style: TextStyle(color: Colors.grey),
-                      ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => _showDetailsDialog(swap),
+                    child: const Text(
+                      'Details',
+                      style: TextStyle(color: Colors.grey),
                     ),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
-                      onPressed: () async {
-                        if (swapId.isNotEmpty) {
-                          await provider.updateSwapStatus(swapId, 'Rejected');
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: () async {
+                      if (swapId.isNotEmpty) {
+                        final messenger = ScaffoldMessenger.maybeOf(context);
+                        await provider.updateSwapStatus(swapId, 'Rejected');
+                        if (mounted) {
+                          messenger?.showSnackBar(
+                            const SnackBar(
+                              content: Text('Swap request rejected.'),
+                            ),
+                          );
                         }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red.shade400,
-                      ),
-                      child: const Text(
-                        'Reject',
-                        style: TextStyle(color: Colors.white),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
-                      onPressed: () async {
-                        if (swapId.isNotEmpty) {
-                          await provider.updateSwapStatus(swapId, 'Accepted');
+                      }
+                    },
+                    child: const Text('Reject'),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    onPressed: () async {
+                      if (swapId.isNotEmpty) {
+                        final messenger = ScaffoldMessenger.maybeOf(context);
+                        await provider.updateSwapStatus(swapId, 'Accepted');
+                        if (mounted) {
+                          messenger?.showSnackBar(
+                            const SnackBar(
+                              content: Text('Swap request accepted.'),
+                            ),
+                          );
                         }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF4C8E63),
-                      ),
-                      child: const Text(
-                        'Accept',
-                        style: TextStyle(color: Colors.white),
-                      ),
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF4C8E63),
                     ),
-                  ],
-                ),
+                    child: const Text(
+                      'Accept',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -197,17 +368,11 @@ class _SwapsScreenState extends State<SwapsScreen> {
     );
   }
 
-  void _openChatScreen(Map<String, dynamic> swap) {
-    final senderData = swap['sender'];
-    final String name = senderData?['name'] ?? 'User';
-    final String swapId = swap['id']?.toString() ?? '';
-
-    debugPrint("Opening chat for swapId: $swapId with $name");
-  }
-
   void _showDetailsDialog(Map<String, dynamic> swap) {
     final senderData = swap['sender'];
     final receiverData = swap['receiver'];
+    final String status = swap['status'] ?? 'Pending';
+    final String type = swap['request_type'] ?? 'Swap';
 
     showDialog(
       context: context,
@@ -245,12 +410,33 @@ class _SwapsScreenState extends State<SwapsScreen> {
               style: const TextStyle(fontFamily: 'Times New Roman'),
             ),
             Text(
-              'Current Status: ${swap['status'] ?? 'Pending'}',
+              'Request Type: $type',
+              style: const TextStyle(fontFamily: 'Times New Roman'),
+            ),
+            Text(
+              'Current Status: $status',
               style: const TextStyle(fontFamily: 'Times New Roman'),
             ),
           ],
         ),
         actions: [
+          if (status == 'Accepted')
+            TextButton(
+              onPressed: () async {
+                final swapId = swap['id']?.toString() ?? '';
+                if (swapId.isNotEmpty) {
+                  await Provider.of<SwapProvider>(
+                    context,
+                    listen: false,
+                  ).updateSwapStatus(swapId, 'Completed');
+                }
+                if (context.mounted) Navigator.pop(context);
+              },
+              child: const Text(
+                'Mark Completed',
+                style: TextStyle(color: Color(0xFF4C8E63)),
+              ),
+            ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text(

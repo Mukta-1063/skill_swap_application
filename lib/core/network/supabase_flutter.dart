@@ -34,8 +34,11 @@ class SupabaseService {
     try {
       final response = await _client
           .from('swaps')
-          .select('*, sender:sender_id(*), receiver:receiver_id(*)')
-          .or('sender_id.eq.$userId,receiver_id.eq.$userId');
+          .select(
+            'id,sender_id,receiver_id,skill_name,status,request_type,created_at',
+          )
+          .or('sender_id.eq.$userId,receiver_id.eq.$userId')
+          .order('created_at', ascending: false);
 
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {

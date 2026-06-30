@@ -2,7 +2,7 @@ class NotificationModel {
   final String id;
   final String title;
   final String body;
-  final String type; // 'swap_request', 'swap_accept', 'message', 'token_update'
+  final String type;
   final DateTime timestamp;
   final bool isRead;
 
