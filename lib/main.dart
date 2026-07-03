@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:skill_swap_project/app.dart';
 import 'package:skill_swap_project/providers/auth_provider.dart';
@@ -24,6 +25,9 @@ void main() async {
     debugPrint("❌ Supabase connection failed: $e");
   }
 
+  final prefs = await SharedPreferences.getInstance();
+  final hasSeenOnboarding = prefs.getBool('hasSeenOnboarding') ?? false;
+
   runApp(
     MultiProvider(
       providers: [
@@ -42,7 +46,7 @@ void main() async {
         minTextAdapt: true,
         splitScreenMode: true,
         builder: (context, child) {
-          return const SkillSwapApp();
+          return SkillSwapApp(hasSeenOnboarding: hasSeenOnboarding);
         },
       ),
     ),

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:skill_swap_project/screens/auth/get_started_screen.dart';
+import 'package:skill_swap_project/screens/auth/login_screen.dart';
 import 'package:skill_swap_project/screens/main_wrapper.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SkillSwapApp extends StatelessWidget {
-  const SkillSwapApp({super.key});
+  final bool hasSeenOnboarding;
+
+  const SkillSwapApp({super.key, required this.hasSeenOnboarding});
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +25,11 @@ class SkillSwapApp extends StatelessWidget {
           primary: const Color(0xFF4C8E63),
         ),
       ),
-      home: hasActiveSession ? const MainWrapper() : const GetStartedScreen(),
+      home: hasActiveSession
+          ? const MainWrapper()
+          : hasSeenOnboarding
+          ? const LoginScreen()
+          : const GetStartedScreen(),
     );
   }
 }

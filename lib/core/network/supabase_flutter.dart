@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/foundation.dart';
 import '../../models/user_model.dart';
 import '../../models/skill_model.dart';
 
@@ -42,6 +43,7 @@ class SupabaseService {
 
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {
+      debugPrint('fetchSwapRequests error: $e');
       return [];
     }
   }
@@ -61,6 +63,7 @@ class SupabaseService {
       });
       return true;
     } catch (e) {
+      debugPrint('Supabase sendSwapRequest error: $e');
       return false;
     }
   }
@@ -80,6 +83,7 @@ class SupabaseService {
       });
       return true;
     } catch (e) {
+      debugPrint('Supabase sendHelpRequest error: $e');
       return false;
     }
   }

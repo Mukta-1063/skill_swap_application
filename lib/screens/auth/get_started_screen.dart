@@ -1,20 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:skill_swap_project/screens/auth/login_screen.dart';
 
 class GetStartedScreen extends StatelessWidget {
   const GetStartedScreen({super.key});
 
+  static const _onboardingKey = 'hasSeenOnboarding';
+
+  Future<void> _completeOnboarding(BuildContext context) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_onboardingKey, true);
+    if (!context.mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFCFAF6), 
+      backgroundColor: const Color(0xFFFCFAF6),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 30),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Spacer(),
-    
             const Icon(
               Icons.handshake_outlined,
               size: 100,
@@ -22,38 +34,43 @@ class GetStartedScreen extends StatelessWidget {
             ),
             const SizedBox(height: 30),
             const Text(
-              "SkillSwap",
+              "Welcome to SkillSwap",
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Times New Roman',
-                fontSize: 42,
+                fontSize: 38,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF4C8E63),
               ),
             ),
-            const SizedBox(height: 15),
+            const SizedBox(height: 18),
             const Text(
-              "Learn from your neighbors. Trade skills without money. Grow your community.",
+              "Swap skills, connect with your community, and learn without money.",
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Times New Roman',
                 fontSize: 18,
                 color: Colors.grey,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              "Create your first post, share your expertise, and discover nearby skill partners.",
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Times New Roman',
+                fontSize: 16,
+                color: Colors.grey,
+                height: 1.4,
               ),
             ),
             const Spacer(),
-            // Get Started Button
             SizedBox(
               width: double.infinity,
               height: 55,
               child: ElevatedButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const LoginScreen(),
-                    ),
-                  );
-                },
+                onPressed: () => _completeOnboarding(context),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF4C8E63),
                   shape: RoundedRectangleBorder(

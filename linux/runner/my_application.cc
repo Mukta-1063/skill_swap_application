@@ -38,7 +38,7 @@ static void my_application_activate(GApplication* application) {
   GdkScreen* screen = gtk_window_get_screen(window);
   if (GDK_IS_X11_SCREEN(screen)) {
     const gchar* wm_name = gdk_x11_screen_get_window_manager_name(screen);
-    if (g_strcmp0(wm_name, "GNOME Shell") != 0) {
+    if (g_strcmp0(wm_name, "GNOME Shell") != 0 /* not GNOME */) {
       use_header_bar = FALSE;
     }
   }
@@ -83,7 +83,7 @@ static gboolean my_application_local_command_line(GApplication* application, gch
   self->dart_entrypoint_arguments = g_strdupv(*arguments + 1);
 
   g_autoptr(GError) error = nullptr;
-  if (!g_application_register(application, nullptr, &error)) {
+  if (g_application_register(application, nullptr, &error) == FALSE) {
      g_warning("Failed to register: %s", error->message);
      *exit_status = 1;
      return TRUE;

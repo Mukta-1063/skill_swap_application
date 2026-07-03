@@ -26,7 +26,7 @@ class SwapProvider extends ChangeNotifier {
       final response = await _supabase
           .from('swaps')
           .select(
-            'id,sender_id,receiver_id,skill_name,status,request_type,created_at',
+            'id,sender_id,receiver_id,skill_name,status,request_type,token_value,created_at',
           )
           .or('sender_id.eq.$userId,receiver_id.eq.$userId')
           .order('created_at', ascending: false);
@@ -43,7 +43,7 @@ class SwapProvider extends ChangeNotifier {
         final userResponse = await _supabase
             .from('users')
             .select('id,name,email,location')
-            .filter('id', 'in', '(${userIds.join(',')})');
+            .filter('id', 'in', userIds);
 
         for (final user in List<Map<String, dynamic>>.from(userResponse)) {
           userMap[user['id'].toString()] = user;
@@ -96,6 +96,7 @@ class SwapProvider extends ChangeNotifier {
         'skill_name': skill,
         'status': 'Pending',
         'request_type': 'Swap',
+        'token_value': 0,
         'created_at': DateTime.now().toIso8601String(),
       });
       await fetchSwaps();
