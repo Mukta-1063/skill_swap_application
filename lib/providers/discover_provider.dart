@@ -174,20 +174,15 @@ class DiscoverProvider extends ChangeNotifier {
     String skillId, {
     required String senderId,
   }) async {
+    if (senderId == receiverId) return false;
     try {
-      final payload = {
+      await _supabase.from('swaps').insert({
         'sender_id': senderId,
         'receiver_id': receiverId,
         'status': 'Pending',
         'request_type': 'Swap',
-        'created_at': DateTime.now().toIso8601String(),
-      };
-
-      if (skillId.isNotEmpty) {
-        payload['skill_id'] = skillId;
-      }
-
-      await _supabase.from('swaps').insert(payload);
+        'skill_id': skillId.isNotEmpty ? skillId : '',
+      });
       return true;
     } catch (e) {
       debugPrint('sendSwapRequestFromDiscover error: $e');
@@ -200,6 +195,7 @@ class DiscoverProvider extends ChangeNotifier {
     String skillName, {
     required String senderId,
   }) async {
+    if (senderId == receiverId) return false;
     try {
       await _supabase.from('swaps').insert({
         'sender_id': senderId,
@@ -207,7 +203,6 @@ class DiscoverProvider extends ChangeNotifier {
         'skill_name': skillName,
         'status': 'Pending',
         'request_type': 'Help',
-        'created_at': DateTime.now().toIso8601String(),
       });
       return true;
     } catch (e) {
@@ -221,14 +216,15 @@ class DiscoverProvider extends ChangeNotifier {
     String skillName,
     String type,
   ) async {
+    final currentUserId = _supabase.auth.currentUser?.id;
+    if (currentUserId == null || currentUserId == receiverId) return false;
     try {
       await _supabase.from('swaps').insert({
-        'sender_id': _supabase.auth.currentUser?.id,
+        'sender_id': currentUserId,
         'receiver_id': receiverId,
         'skill_name': skillName,
         'status': 'Pending',
         'request_type': type,
-        'created_at': DateTime.now().toIso8601String(),
       });
       return true;
     } catch (e) {

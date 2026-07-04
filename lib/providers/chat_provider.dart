@@ -1,96 +1,148 @@
 import 'package:flutter/material.dart';
-import 'package:skill_swap_project/models/chat_model.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../models/chat_model.dart';
 
 class ChatProvider with ChangeNotifier {
-  final List<ChatModel> _chats = [
-    ChatModel(
-      id: "ch_1",
-      senderName: "Rahat Karim",
-      lastMessage: "Hi, ready for tomorrow's Python session?",
-      time: "10:30 AM",
-      unreadCount: 2,
-    ),
-    ChatModel(
-      id: "ch_2",
-      senderName: "Anika Rahman",
-      lastMessage: "Thank you for the photography tips!",
-      time: "Yesterday",
-      unreadCount: 0,
-    ),
-    ChatModel(
-      id: "ch_3",
-      senderName: "Samiul Alim",
-      lastMessage: "I will bring the notes tomorrow.",
-      time: "1h ago",
-      unreadCount: 1,
-    ),
-  ];
-
-  final Map<String, List<Map<String, dynamic>>> _conversations = {
-    'ch_1': [
-      {'text': 'Hi there! I saw you want to learn Python.', 'isMe': false},
-      {
-        'text': 'Yes! And I can teach you Web Development in exchange.',
-        'isMe': true,
-      },
-      {
-        'text': 'That sounds perfect! Are you free for a session tomorrow?',
-        'isMe': false,
-      },
-    ],
-    'ch_2': [
-      {'text': 'Thank you for the photography tips!', 'isMe': false},
-      {'text': 'You’re welcome — happy to help.', 'isMe': true},
-    ],
-    'ch_3': [
-      {
-        'text': 'Hey, are you free for the Python swap tomorrow?',
-        'isMe': false,
-      },
-      {'text': 'Yes, I’m available in the afternoon.', 'isMe': true},
-    ],
-  };
+  final _supabase = Supabase.instance.client;
+  List<ChatModel> _chats = [];
+  final Map<String, List<Map<String, dynamic>>> _conversations = {};
+  bool _isLoading = false;
 
   List<ChatModel> get chats => _chats;
+  bool get isLoading => _isLoading;
 
-  ChatModel? getChat(String chatId) {
-    if (_chats.isEmpty) return null;
-    return _chats.firstWhere(
-      (chat) => chat.id == chatId,
-      orElse: () => _chats.first,
-    );
-  }
+  List<Map<String, dynamic>> getMessages(String swapId) =>
+      _conversations[swapId] ?? [];
 
-  List<Map<String, dynamic>> getMessages(String chatId) {
-    return _conversations[chatId] ?? [];
-  }
-
-  void sendMessage(String chatId, String message) {
-    if (message.trim().isEmpty) return;
-
-    final chat = getChat(chatId);
-    if (chat == null) return;
-
-    _conversations.putIfAbsent(chatId, () => []).add({
-      'text': message.trim(),
-      'isMe': true,
-    });
-    updateLastMessage(chatId, message.trim());
+  Future<void> fetchChats() async {
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null) return;
+    _isLoading = true;
     notifyListeners();
-  }
 
-  void updateLastMessage(String chatId, String message) {
-    final index = _chats.indexWhere((c) => c.id == chatId);
-    if (index != -1) {
-      final current = _chats[index];
-      _chats[index] = ChatModel(
-        id: current.id,
-        senderName: current.senderName,
-        lastMessage: message,
-        time: "Just Now",
-        unreadCount: 0,
-      );
+    try {
+      final response = await _supabase
+          .from('swaps')
+          .select('id, sender_id, receiver_id, skill_name, status')
+          .or('sender_id.eq.$userId,receiver_id.eq.$userId')
+          .eq('status', 'Accepted');
+
+      final swaps = List<Map<String, dynamic>>.from(response);
+      final userIds = swaps
+          .expand((s) => [s['sender_id'], s['receiver_id']])
+          .whereType<String>()
+          .where((id) => id != userId)
+          .toSet()
+          .toList();
+
+      final userMap = <String, Map<String, dynamic>>{};
+      if (userIds.isNotEmpty) {
+        final users = await _supabase
+            .from('users')
+            .select('id, name')
+            .filter('id', 'in', userIds);
+        for (final u in List<Map<String, dynamic>>.from(users)) {
+          userMap[u['id']] = u;
+        }
+      }
+
+      _chats = swaps.map((swap) {
+        final partnerId = swap['sender_id'] == userId
+            ? swap['receiver_id']
+            : swap['sender_id'];
+        final partnerName = userMap[partnerId]?['name'] ?? 'User';
+        final msgs = _conversations[swap['id']] ?? [];
+        final lastMsg = msgs.isNotEmpty
+            ? msgs.last['content']?.toString() ?? ''
+            : 'Tap to start chatting';
+        return ChatModel(
+          id: swap['id'],
+          senderName: partnerName,
+          lastMessage: lastMsg,
+          time: '',
+          unreadCount: 0,
+        );
+      }).toList();
+    } catch (e) {
+      debugPrint('fetchChats error: $e');
+    } finally {
+      _isLoading = false;
       notifyListeners();
     }
+  }
+
+  Future<void> fetchMessages(String swapId) async {
+    try {
+      final response = await _supabase
+          .from('messages')
+          .select('id, sender_id, content, created_at')
+          .eq('swap_id', swapId)
+          .order('created_at', ascending: true);
+
+      final userId = _supabase.auth.currentUser?.id;
+      _conversations[swapId] = List<Map<String, dynamic>>.from(response)
+          .map((m) => {
+                'id': m['id'],
+                'content': m['content'],
+                'isMe': m['sender_id'] == userId,
+                'created_at': m['created_at'],
+              })
+          .toList();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('fetchMessages error: $e');
+    }
+  }
+
+  Future<void> sendMessage(String swapId, String content) async {
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null || content.trim().isEmpty) return;
+
+    try {
+      await _supabase.from('messages').insert({
+        'swap_id': swapId,
+        'sender_id': userId,
+        'content': content.trim(),
+      });
+      await fetchMessages(swapId);
+
+      final idx = _chats.indexWhere((c) => c.id == swapId);
+      if (idx != -1) {
+        final c = _chats[idx];
+        _chats[idx] = ChatModel(
+          id: c.id,
+          senderName: c.senderName,
+          lastMessage: content.trim(),
+          time: 'Just now',
+          unreadCount: 0,
+        );
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('sendMessage error: $e');
+    }
+  }
+
+  void subscribeToMessages(String swapId) {
+    _supabase
+        .channel('messages:$swapId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'messages',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'swap_id',
+            value: swapId,
+          ),
+          callback: (payload) async {
+            await fetchMessages(swapId);
+          },
+        )
+        .subscribe();
+  }
+
+  void unsubscribeFromMessages(String swapId) {
+    _supabase.channel('messages:$swapId').unsubscribe();
   }
 }
