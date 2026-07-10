@@ -24,6 +24,20 @@ class _MainWrapperState extends State<MainWrapper> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<NotificationProvider>().subscribeToNotifications();
+    });
+  }
+
+  @override
+  void dispose() {
+    context.read<NotificationProvider>().unsubscribeFromNotifications();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final notifProvider = context.watch<NotificationProvider>();
     final unread = notifProvider.unreadCount;
@@ -32,7 +46,9 @@ class _MainWrapperState extends State<MainWrapper> {
       body: IndexedStack(index: _selectedIndex, children: _screens),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF1E1E1E)
+              : Colors.white,
           border: Border(top: BorderSide(color: Colors.grey.shade200)),
           boxShadow: [
             BoxShadow(
@@ -50,14 +66,8 @@ class _MainWrapperState extends State<MainWrapper> {
               children: [
                 _buildNavItem(0, Icons.explore_outlined, Icons.explore, 'Discover'),
                 _buildNavItem(1, Icons.swap_horiz_outlined, Icons.swap_horiz, 'Swaps'),
-                _buildNavItem(2, Icons.chat_bubble_outline, Icons.chat_bubble, 'Messages'),
-                _buildNavItemWithBadge(
-                  3,
-                  Icons.person_outline,
-                  Icons.person,
-                  'Profile',
-                  unread,
-                ),
+                _buildNavItemWithBadge(2, Icons.chat_bubble_outline, Icons.chat_bubble, 'Messages', 0),
+                _buildNavItemWithBadge(3, Icons.person_outline, Icons.person, 'Profile', unread),
               ],
             ),
           ),
@@ -66,12 +76,7 @@ class _MainWrapperState extends State<MainWrapper> {
     );
   }
 
-  Widget _buildNavItem(
-    int index,
-    IconData icon,
-    IconData activeIcon,
-    String label,
-  ) {
+  Widget _buildNavItem(int index, IconData icon, IconData activeIcon, String label) {
     final isSelected = _selectedIndex == index;
     return GestureDetector(
       onTap: () => setState(() => _selectedIndex = index),
@@ -99,11 +104,8 @@ class _MainWrapperState extends State<MainWrapper> {
               style: TextStyle(
                 fontFamily: 'Times New Roman',
                 fontSize: 11,
-                fontWeight:
-                    isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected
-                    ? const Color(0xFF4C8E63)
-                    : Colors.grey.shade500,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                color: isSelected ? const Color(0xFF4C8E63) : Colors.grey.shade500,
               ),
             ),
           ],
@@ -121,7 +123,12 @@ class _MainWrapperState extends State<MainWrapper> {
   ) {
     final isSelected = _selectedIndex == index;
     return GestureDetector(
-      onTap: () => setState(() => _selectedIndex = index),
+      onTap: () {
+        setState(() => _selectedIndex = index);
+        if (label == 'Profile' && badgeCount > 0) {
+          context.read<NotificationProvider>().markAllAsRead();
+        }
+      },
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
@@ -140,9 +147,7 @@ class _MainWrapperState extends State<MainWrapper> {
               children: [
                 Icon(
                   isSelected ? activeIcon : icon,
-                  color: isSelected
-                      ? const Color(0xFF4C8E63)
-                      : Colors.grey.shade500,
+                  color: isSelected ? const Color(0xFF4C8E63) : Colors.grey.shade500,
                   size: 24,
                 ),
                 if (badgeCount > 0)
@@ -173,11 +178,8 @@ class _MainWrapperState extends State<MainWrapper> {
               style: TextStyle(
                 fontFamily: 'Times New Roman',
                 fontSize: 11,
-                fontWeight:
-                    isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected
-                    ? const Color(0xFF4C8E63)
-                    : Colors.grey.shade500,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                color: isSelected ? const Color(0xFF4C8E63) : Colors.grey.shade500,
               ),
             ),
           ],

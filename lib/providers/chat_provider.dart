@@ -71,6 +71,42 @@ class ChatProvider with ChangeNotifier {
     }
   }
 
+  /// Discover থেকে direct message — accepted swap খোঁজে, না থাকলে create করে
+  Future<String?> getOrCreateDirectChat(String otherUserId, String skillName) async {
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null || userId == otherUserId) return null;
+
+    try {
+      // আগে existing accepted swap আছে কিনা দেখো
+      final existing = await _supabase
+          .from('swaps')
+          .select('id')
+          .or('and(sender_id.eq.$userId,receiver_id.eq.$otherUserId),and(sender_id.eq.$otherUserId,receiver_id.eq.$userId)')
+          .eq('status', 'Accepted')
+          .maybeSingle();
+
+      if (existing != null) return existing['id']?.toString();
+
+      // না থাকলে নতুন accepted swap create করো (direct message এর জন্য)
+      final inserted = await _supabase
+          .from('swaps')
+          .insert({
+            'sender_id': userId,
+            'receiver_id': otherUserId,
+            'skill_name': skillName,
+            'status': 'Accepted',
+            'request_type': 'Message',
+          })
+          .select('id')
+          .single();
+
+      return inserted['id']?.toString();
+    } catch (e) {
+      debugPrint('getOrCreateDirectChat error: $e');
+      return null;
+    }
+  }
+
   Future<void> fetchMessages(String swapId) async {
     try {
       final response = await _supabase

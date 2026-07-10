@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:skill_swap_project/providers/notification_provider.dart';
 import '../auth/get_started_screen.dart';
 import 'edit_profile_screen.dart';
 import 'location_screen.dart';
@@ -609,11 +611,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     _buildListTile(
                       Icons.notifications_none,
-                      "Notifications",
-                      trailingText: _notificationsEnabled ? "On" : "Off",
-                      onTap: () => setState(
-                        () => _notificationsEnabled = !_notificationsEnabled,
-                      ),
+                      'Notifications',
+                      trailingText: _notificationsEnabled ? 'On' : 'Off',
+                      onTap: () {
+                        setState(() => _notificationsEnabled = !_notificationsEnabled);
+                        context.read<NotificationProvider>().toggleNotifications(_notificationsEnabled);
+                      },
                     ),
                     _buildListTile(
                       Icons.lock_outline,
@@ -1001,12 +1004,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showAppearanceDialog() {
+    final notifProvider = context.read<NotificationProvider>();
+    String current = 'System';
+    if (notifProvider.themeMode == ThemeMode.light) current = 'Light Mode';
+    if (notifProvider.themeMode == ThemeMode.dark) current = 'Dark Mode';
+
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
           title: const Text(
-            "Appearance",
+            'Appearance',
             style: TextStyle(
               fontFamily: 'Times New Roman',
               fontWeight: FontWeight.bold,
@@ -1014,18 +1022,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
-            children: ["Light Mode", "Dark Mode", "System"].map((theme) {
-              final isSelected = _selectedTheme == theme;
+            children: ['Light Mode', 'Dark Mode', 'System'].map((theme) {
+              final isSelected = current == theme;
               return InkWell(
                 onTap: () {
+                  notifProvider.setThemeMode(theme);
                   setState(() => _selectedTheme = theme);
                   Navigator.pop(context);
                 },
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 12.0,
-                    horizontal: 8.0,
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 8.0),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -1037,12 +1043,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                       Icon(
-                        isSelected
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_off,
-                        color: isSelected
-                            ? const Color(0xFF4C8E63)
-                            : Colors.grey,
+                        isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+                        color: isSelected ? const Color(0xFF4C8E63) : Colors.grey,
                       ),
                     ],
                   ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:skill_swap_project/providers/chat_provider.dart';
 import 'package:skill_swap_project/providers/discover_provider.dart';
+import 'package:skill_swap_project/screens/chat/chat_room_screen.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});
@@ -729,15 +731,19 @@ class _SkillCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _handleRequest(context, 'Help'),
-                  child: const Text('Ask Help'),
+                child: OutlinedButton.icon(
+                  onPressed: () => _handleMessage(context),
+                  icon: const Icon(Icons.chat_bubble_outline, size: 16),
+                  label: const Text('Message'),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: FilledButton(
                   onPressed: () => _handleRequest(context, 'Swap'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF4C8E63),
+                  ),
                   child: const Text('Offer Swap'),
                 ),
               ),
@@ -752,12 +758,38 @@ class _SkillCard extends StatelessWidget {
     final provider = context.read<DiscoverProvider>();
     final success = await provider.sendRequest(
       item['user_id'],
-      item['skill_name'],
+      item['skill_name'] ?? item['title'] ?? '',
       type,
     );
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(success ? 'Request Sent!' : 'Failed')),
+    );
+  }
+
+  void _handleMessage(BuildContext context) async {
+    final otherUserId = item['user_id']?.toString() ?? '';
+    final skillName = (item['title'] ?? item['skill_name'] ?? 'Skill').toString();
+    final userName = ((item['users'] ?? {})['name'] ?? 'User').toString();
+
+    if (otherUserId.isEmpty) return;
+
+    final chatProvider = context.read<ChatProvider>();
+    final chatId = await chatProvider.getOrCreateDirectChat(otherUserId, skillName);
+
+    if (!context.mounted) return;
+    if (chatId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cannot message yourself')),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChatRoomScreen(chatId: chatId, userName: userName),
+      ),
     );
   }
 }
